@@ -38,7 +38,7 @@
     </p>
     <div class="cta-row">
       <a href="#pilot" class="btn btn-primary">Join a Pilot</a>
-      <a href="mailto:[MY_EMAIL]" class="btn btn-ghost" data-email-link>Contact Us</a>
+      <a href="mailto:balpriyanshu02@gmail.com" class="btn btn-ghost">balpriyanshu02@gmail.com</a>
     </div>
   </section>
 
@@ -87,9 +87,10 @@
         <p>Place a printable QR card at the front desk, inside prescription bags, or on patient handout sheets so patients can download directly.</p>
       </div>
       <div class="card reveal delay-2">
+        <span class="status-badge status-planned">Planned</span>
         <span class="kicker amber">Step 3</span>
-        <h3>Privacy-Safe Attribution</h3>
-        <p>Patients can optionally enter the same code inside MedPulse. Only non-personal referral counts are recorded — never medication or patient details.</p>
+        <h3>Referral Counting Dashboard</h3>
+        <p>Patients can optionally enter the same code inside MedPulse today (<code>partner_code</code> is logged with no personal or health data). Automated download-page referral counting and a partner reporting dashboard are planned.</p>
       </div>
     </div>
   </section>
@@ -132,7 +133,7 @@
         <p>We are inviting independent clinics, pharmacies, and early investors to explore a small, focused pilot. Reach out to request a partner code, QR pamphlet template, or product walkthrough.</p>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;">
-        <a href="mailto:[MY_EMAIL]" class="btn btn-primary" data-email-link>Email Us to Partner</a>
+        <a href="mailto:balpriyanshu02@gmail.com" class="btn btn-primary">balpriyanshu02@gmail.com</a>
         <a href="https://github.com/PriyanshuBal/medication-reminder-app/releases/download/v1.0.0/app-release.apk" class="btn btn-ghost download-trigger">&#8595; Try Android APK</a>
       </div>
     </div>
@@ -147,7 +148,7 @@
       <p style="max-width:520px; margin: 0 auto 20px;">
         For clinic or pharmacy pilots, QR pamphlet requests, or investor introductions, send us an email directly.
       </p>
-      <a href="mailto:[MY_EMAIL]" class="btn btn-primary" data-email-link>mailto:[MY_EMAIL]</a>
+      <a href="mailto:balpriyanshu02@gmail.com" class="btn btn-primary">balpriyanshu02@gmail.com</a>
     </div>
   </section>
 </main>
@@ -159,7 +160,7 @@
       <a href="index.html">Home</a>
       <a href="#onboarding">Onboarding</a>
       <a href="#stages">Stages</a>
-      <a href="mailto:[MY_EMAIL]" data-email-link>Contact</a>
+      <a href="mailto:balpriyanshu02@gmail.com">balpriyanshu02@gmail.com</a>
     </div>
   </div>
 </footer>
@@ -172,12 +173,11 @@
     if (cfg[key]) el.textContent = cfg[key];
   });
 
+  // Replace mailto targets from config if customized later
   if (cfg.contactEmail) {
-    document.querySelectorAll('[data-email-link]').forEach(el => {
+    document.querySelectorAll('a[href^="mailto:"]').forEach(el => {
       el.setAttribute('href', `mailto:${cfg.contactEmail}`);
-      if (el.textContent.trim().startsWith('mailto:')) {
-        el.textContent = cfg.contactEmail;
-      }
+      el.textContent = cfg.contactEmail;
     });
   }
 

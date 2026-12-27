@@ -13,8 +13,7 @@ window.MEDPULSE_CONFIG = {
   latestReleaseApi:
     "https://api.github.com/repos/PriyanshuBal/medication-reminder-app/releases/latest",
   apkFileName: "MedPulse-v1.0.0.apk",
-  // Replace [MY_EMAIL] with your real partner contact email before launching outreach
-  contactEmail: "[MY_EMAIL]",
+  contactEmail: "balpriyanshu02@gmail.com",
   onTrackDownloadClick(partnerCode) {
     if (typeof window.gtag === "function") {
       window.gtag("event", "apk_download_click", { partner_code: partnerCode });
