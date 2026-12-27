@@ -1,18 +1,20 @@
 /**
  * MedPulse Website Configuration
- * Edit values here anytime to update the landing page without touching HTML/CSS.
+ * Edit values here anytime without touching layout or styles.
  */
 window.MEDPULSE_CONFIG = {
   appName: "MedPulse",
-  tagline: "Never miss a dose.",
+  tagline: "Every dose, on time. Peace of mind for every family.",
   subheadline:
-    "Calm, privacy-first medication reminders for patients, families, and clinics. Scan medicine strips, get exact lock-screen alarms, sync across every device, and share doctor-ready PDF reports.",
+    "A calm, private medication companion built for real life — scan your medicine strip, receive reliable reminders, keep loved ones informed with your consent, and bring clear health records to every doctor visit.",
   version: "v1.0.0",
-  releasePageUrl:
-    "https://github.com/PriyanshuBal/medication-reminder-app/releases/latest",
-  githubRepoUrl: "https://github.com/PriyanshuBal/medication-reminder-app",
-  // Replace with your live analytics endpoint or gtag call when ready.
-  // Strictly non-PII: only { partner_code, event } is ever passed.
+  // Direct APK download URL (also refreshed automatically from latest release)
+  directApkUrl:
+    "https://github.com/PriyanshuBal/medication-reminder-app/releases/download/v1.0.0/app-release.apk",
+  latestReleaseApi:
+    "https://api.github.com/repos/PriyanshuBal/medication-reminder-app/releases/latest",
+  apkFileName: "MedPulse-v1.0.0.apk",
+  // Privacy-safe download click hook (never sends personal or health data)
   onTrackDownloadClick(partnerCode) {
     if (typeof window.gtag === "function") {
       window.gtag("event", "apk_download_click", { partner_code: partnerCode });

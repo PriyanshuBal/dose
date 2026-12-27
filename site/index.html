@@ -3,24 +3,22 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MedPulse — Calm Medication Reminders for Patients &amp; Families</title>
-<meta name="description" content="Never miss a dose. OCR strip scanning, timezone-exact alarms, real-time multi-device sync, consent-first caregiver sharing, and on-device doctor-visit PDF reports." />
+<title>MedPulse — Calm, Trusted Medication Care for Patients &amp; Families</title>
+<meta name="description" content="Every dose, on time. Private medication reminders, medicine strip scanning, consent-based family sharing, and doctor-ready adherence reports." />
 <meta name="theme-color" content="#05080f" />
 <style>
   :root {
     --bg: #05080f;
-    --bg-2: #0a101d;
-    --surface: rgba(20, 29, 46, 0.72);
-    --surface-solid: #111927;
+    --surface: rgba(18, 26, 42, 0.72);
     --border: rgba(255, 255, 255, 0.10);
     --border-bright: rgba(10, 132, 255, 0.42);
     --text: #f5f7fb;
-    --muted: #98a4b8;
+    --muted: #9aa7bd;
     --blue: #0a84ff;
     --cyan: #5eead4;
     --green: #30d158;
     --amber: #ff9f0a;
-    --radius: 20px;
+    --radius: 22px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; }
@@ -30,38 +28,31 @@
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
-    line-height: 1.5;
+    line-height: 1.55;
   }
 
-  /* Ambient glowing backdrop */
   .bg-aurora {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
     background:
-      radial-gradient(60vw 40vw at 82% 10%, rgba(10, 132, 255, 0.16), transparent 60%),
-      radial-gradient(45vw 45vw at 12% 38%, rgba(48, 209, 88, 0.08), transparent 62%),
-      radial-gradient(50vw 40vw at 55% 92%, rgba(94, 234, 212, 0.08), transparent 60%);
+      radial-gradient(60vw 42vw at 84% 12%, rgba(10, 132, 255, 0.15), transparent 62%),
+      radial-gradient(46vw 46vw at 12% 40%, rgba(48, 209, 88, 0.08), transparent 62%),
+      radial-gradient(48vw 38vw at 55% 94%, rgba(94, 234, 212, 0.07), transparent 60%);
   }
 
-  /* Scroll progress line */
   .scroll-bar {
     position: fixed; top: 0; left: 0; height: 3px; width: 0%;
     background: linear-gradient(90deg, var(--blue), var(--cyan), var(--green));
-    z-index: 100;
-    transition: width 0.08s linear;
+    z-index: 100; transition: width 0.08s linear;
   }
 
-  /* Header */
   header {
     position: sticky; top: 0; z-index: 50;
     backdrop-filter: blur(18px);
-    background: rgba(5, 8, 15, 0.72);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(5, 8, 15, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   }
   .nav {
-    max-width: 1160px; margin: 0 auto; padding: 14px 22px;
+    max-width: 1140px; margin: 0 auto; padding: 14px 22px;
     display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
   .brand {
@@ -71,7 +62,7 @@
   .brand-badge {
     width: 34px; height: 34px; border-radius: 10px;
     background: linear-gradient(145deg, var(--blue), #0051a8);
-    display: grid; place-items: center; font-size: 15px; font-weight: 900;
+    display: grid; place-items: center; font-size: 14px; font-weight: 900;
     box-shadow: 0 6px 20px rgba(10, 132, 255, 0.4);
   }
   .nav-links { display: flex; gap: 24px; align-items: center; }
@@ -80,12 +71,11 @@
     transition: color 0.2s ease;
   }
   .nav-links a:hover { color: var(--text); }
-  @media (max-width: 760px) { .nav-links { display: none; } }
+  @media (max-width: 780px) { .nav-links { display: none; } }
 
-  /* Buttons */
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 13px 22px; border-radius: 14px; font-size: 14.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 13px 24px; border-radius: 14px; font-size: 14.5px; font-weight: 700;
     text-decoration: none; cursor: pointer; border: 1px solid transparent;
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease;
   }
@@ -94,26 +84,25 @@
   .btn-primary {
     background: linear-gradient(135deg, #1b8fff, #0066cc);
     color: #fff;
-    box-shadow: 0 12px 30px rgba(10, 132, 255, 0.35);
+    box-shadow: 0 12px 30px rgba(10, 132, 255, 0.36);
   }
-  .btn-primary:hover { box-shadow: 0 16px 36px rgba(10, 132, 255, 0.5); }
+  .btn-primary:hover { box-shadow: 0 16px 38px rgba(10, 132, 255, 0.52); }
   .btn-ghost {
     background: rgba(255, 255, 255, 0.06);
     color: var(--text);
     border-color: var(--border);
   }
   .btn-ghost:hover { background: rgba(255, 255, 255, 0.11); }
-  .btn-sm { padding: 9px 15px; font-size: 13px; border-radius: 11px; }
+  .btn-sm { padding: 9px 16px; font-size: 13px; border-radius: 11px; }
 
-  /* Layout wrapper */
   main { position: relative; z-index: 1; }
-  section { max-width: 1160px; margin: 0 auto; padding: 92px 22px; }
+  section { max-width: 1140px; margin: 0 auto; padding: 86px 22px; }
   .eyebrow {
     display: inline-flex; align-items: center; gap: 8px;
-    font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
     color: #7cc0ff; background: rgba(10, 132, 255, 0.12);
     border: 1px solid rgba(10, 132, 255, 0.28);
-    padding: 6px 12px; border-radius: 999px;
+    padding: 6px 13px; border-radius: 999px;
   }
   .pulse-dot {
     width: 7px; height: 7px; border-radius: 50%; background: var(--green);
@@ -129,48 +118,44 @@
   /* Hero */
   .hero {
     display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items: center;
-    padding-top: 66px; padding-bottom: 84px;
+    padding-top: 64px; padding-bottom: 72px;
   }
   .hero h1 {
-    font-size: clamp(42px, 5.8vw, 72px);
-    font-weight: 800; letter-spacing: -0.035em; line-height: 1.03; margin-top: 18px;
+    font-size: clamp(38px, 5.2vw, 64px);
+    font-weight: 800; letter-spacing: -0.032em; line-height: 1.06; margin-top: 18px;
   }
   .grad {
     background: linear-gradient(120deg, #ffffff 18%, #6cb4ff 62%, #5eead4 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .hero p.lead {
-    margin-top: 20px; font-size: clamp(16px, 1.4vw, 19.5px);
-    color: var(--muted); max-width: 560px; line-height: 1.55;
+    margin-top: 20px; font-size: clamp(16px, 1.38vw, 19px);
+    color: var(--muted); max-width: 560px; line-height: 1.6;
   }
   .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; align-items: center; }
+  .download-note {
+    margin-top: 12px; font-size: 12.5px; color: var(--muted); min-height: 18px;
+  }
   .partner-pill {
-    display: none; margin-top: 14px; font-size: 13px; color: #7ae596;
+    display: none; margin-top: 12px; font-size: 13px; color: #7ae596;
     background: rgba(48, 209, 88, 0.12); border: 1px solid rgba(48, 209, 88, 0.30);
     padding: 6px 12px; border-radius: 10px; width: fit-content;
   }
   .trust-row {
-    display: flex; flex-wrap: wrap; gap: 18px; margin-top: 28px;
-    font-size: 13px; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: 18px; margin-top: 24px;
+    font-size: 13px; color: #c7d2e3; font-weight: 500;
   }
-  .trust-row span { display: inline-flex; align-items: center; gap: 6px; }
-  @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; padding-top: 42px; text-align: left; }
-  }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 40px; } }
 
   /* Interactive Phone Mockup */
-  .phone-wrap {
-    perspective: 1100px;
-    display: flex; justify-content: center;
-  }
+  .phone-wrap { perspective: 1100px; display: flex; justify-content: center; }
   .phone {
-    width: min(350px, 100%);
+    width: min(344px, 100%);
     background: linear-gradient(180deg, #0d1422, #070b13);
     border: 1.5px solid rgba(255, 255, 255, 0.18);
     border-radius: 36px;
-    padding: 20px 18px 22px;
+    padding: 18px 18px 22px;
     box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65), 0 0 60px rgba(10, 132, 255, 0.16);
-    transform-style: preserve-3d;
     animation: float 5.5s ease-in-out infinite;
     transition: transform 0.15s ease-out;
   }
@@ -178,29 +163,20 @@
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-10px); }
   }
-  .notch {
-    width: 92px; height: 22px; background: #020408; border-radius: 99px;
-    margin: 0 auto 14px;
-  }
-  .phone-top {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 14px; font-size: 12px;
-  }
-  .phone-title { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+  .notch { width: 88px; height: 21px; background: #020408; border-radius: 99px; margin: 0 auto 14px; }
+  .phone-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .phone-title { font-weight: 800; font-size: 20px; }
   .sync-chip {
     font-size: 11px; font-weight: 700; color: var(--green);
-    background: rgba(48, 209, 88, 0.14); padding: 4px 9px; border-radius: 99px;
+    background: rgba(48, 209, 88, 0.14); padding: 4px 10px; border-radius: 99px;
   }
   .dose-card {
-    background: rgba(24, 34, 52, 0.9);
+    background: rgba(24, 34, 52, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 18px; padding: 14px; margin-bottom: 12px;
-    transition: border-color 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
+    transition: border-color 0.25s ease, background 0.25s ease;
   }
-  .dose-card.done {
-    border-color: rgba(48, 209, 88, 0.45);
-    background: rgba(48, 209, 88, 0.09);
-  }
+  .dose-card.done { border-color: rgba(48, 209, 88, 0.45); background: rgba(48, 209, 88, 0.09); }
   .dose-head { display: flex; justify-content: space-between; align-items: baseline; }
   .dose-name { font-weight: 700; font-size: 15px; }
   .dose-time { font-size: 12.5px; font-weight: 700; color: var(--blue); }
@@ -223,20 +199,28 @@
     border: 1px solid rgba(255, 159, 10, 0.35);
   }
   .phone-hint { text-align: center; font-size: 11px; color: var(--muted); margin-top: 6px; }
-  .toast {
-    margin-top: 10px; font-size: 12px; text-align: center; color: #7ae596;
-    min-height: 18px; font-weight: 600;
-  }
+  .toast { margin-top: 8px; font-size: 12px; text-align: center; color: #7ae596; min-height: 18px; font-weight: 600; }
 
-  /* Section Headings */
-  .sec-head { max-width: 680px; margin-bottom: 40px; }
+  /* Impact Strip (Investor + Trust Focused) */
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
+    padding: 30px; border-radius: 24px;
+    background: rgba(15, 22, 36, 0.78); border: 1px solid var(--border);
+  }
+  @media (max-width: 820px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat-num { font-size: clamp(28px, 3vw, 40px); font-weight: 800; letter-spacing: -0.03em; }
+  .stat-num.blue { color: var(--blue); }
+  .stat-num.green { color: var(--green); }
+  .stat-label { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+
+  /* Sections */
+  .sec-head { max-width: 700px; margin-bottom: 40px; }
   .sec-head h2 {
-    font-size: clamp(30px, 3.6vw, 46px); font-weight: 800;
-    letter-spacing: -0.028em; line-height: 1.08; margin-top: 14px;
+    font-size: clamp(30px, 3.4vw, 44px); font-weight: 800;
+    letter-spacing: -0.026em; line-height: 1.1; margin-top: 14px;
   }
   .sec-head p { margin-top: 12px; color: var(--muted); font-size: 16.5px; }
 
-  /* Grids & Glass Cards */
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
   @media (max-width: 900px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
@@ -245,7 +229,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 26px;
+    padding: 28px;
     backdrop-filter: blur(12px);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease;
   }
@@ -254,29 +238,31 @@
     border-color: var(--border-bright);
     box-shadow: 0 22px 50px rgba(0, 0, 0, 0.38);
   }
+  .card.highlight {
+    border-color: rgba(10, 132, 255, 0.35);
+    background: rgba(10, 132, 255, 0.08);
+  }
   .icon-box {
     width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
     font-size: 20px; margin-bottom: 16px;
-    background: rgba(10, 132, 255, 0.14); border: 1px solid rgba(10, 132, 255, 0.30);
+    background: rgba(10, 132, 255, 0.14); border: 1px solid rgba(10, 132, 255, 0.28);
   }
-  .icon-box.green { background: rgba(48, 209, 88, 0.14); border-color: rgba(48, 209, 88, 0.30); }
-  .icon-box.amber { background: rgba(255, 159, 10, 0.14); border-color: rgba(255, 159, 10, 0.30); }
+  .icon-box.green { background: rgba(48, 209, 88, 0.14); border-color: rgba(48, 209, 88, 0.28); }
+  .icon-box.amber { background: rgba(255, 159, 10, 0.14); border-color: rgba(255, 159, 10, 0.28); }
   .card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
   .card p { font-size: 14.5px; color: var(--muted); }
-
-  /* Stats strip */
-  .stats {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
-    padding: 28px; border-radius: 24px;
-    background: rgba(15, 22, 36, 0.75); border: 1px solid var(--border);
+  .kicker {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--blue); margin-bottom: 10px; display: block;
   }
-  @media (max-width: 820px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-  .stat-num { font-size: clamp(28px, 3vw, 40px); font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
-  .stat-num.blue { color: var(--blue); }
-  .stat-num.green { color: var(--green); }
-  .stat-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .kicker.green { color: var(--green); }
+  .kicker.amber { color: var(--amber); }
 
-  /* Partner Banner */
+  /* Trust & Privacy list */
+  .trust-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 900px) { .trust-grid { grid-template-columns: 1fr; } }
+
+  /* CTA Banner */
   .cta-banner {
     background:
       radial-gradient(circle at 85% 20%, rgba(10, 132, 255, 0.25), transparent 50%),
@@ -289,7 +275,7 @@
   .cta-banner h2 { font-size: clamp(26px, 3vw, 38px); font-weight: 800; letter-spacing: -0.025em; }
   .cta-banner p { color: var(--muted); margin-top: 8px; max-width: 540px; }
 
-  /* FAQ Accordion */
+  /* FAQ */
   details {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 16px; padding: 18px 22px; margin-bottom: 12px;
@@ -304,29 +290,24 @@
   details[open] summary::after { transform: rotate(45deg); }
   details p { margin-top: 10px; font-size: 14.5px; color: var(--muted); }
 
-  /* Footer */
   footer {
     position: relative; z-index: 1;
     border-top: 1px solid var(--border);
-    padding: 36px 22px;
-    color: var(--muted); font-size: 13.5px;
+    padding: 36px 22px; color: var(--muted); font-size: 13.5px;
   }
   .footer-inner {
-    max-width: 1160px; margin: 0 auto;
+    max-width: 1140px; margin: 0 auto;
     display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; align-items: center;
   }
   footer a { color: var(--muted); text-decoration: none; }
   footer a:hover { color: var(--text); }
 
-  /* Scroll-reveal animations */
   .reveal {
-    opacity: 0;
-    transform: translateY(28px);
+    opacity: 0; transform: translateY(26px);
     transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .reveal.delay-1 { transition-delay: 0.08s; }
   .reveal.delay-2 { transition-delay: 0.16s; }
-  .reveal.delay-3 { transition-delay: 0.24s; }
   .reveal.visible { opacity: 1; transform: translateY(0); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -347,12 +328,12 @@
       <span data-cfg="appName">MedPulse</span>
     </a>
     <div class="nav-links">
-      <a href="#features">Features</a>
-      <a href="#how-it-works">How It Works</a>
-      <a href="#partners">Partners</a>
+      <a href="#why">Why MedPulse</a>
+      <a href="#trust">Privacy &amp; Trust</a>
+      <a href="#investors">For Investors</a>
       <a href="#faq">FAQ</a>
     </div>
-    <a href="#" class="btn btn-primary btn-sm download-trigger">Download APK</a>
+    <a href="#" class="btn btn-primary btn-sm download-trigger">Download App</a>
   </nav>
 </header>
 
@@ -360,20 +341,21 @@
   <!-- HERO -->
   <section class="hero">
     <div class="reveal visible">
-      <div class="eyebrow"><span class="pulse-dot"></span>Now Live &bull; Android <span data-cfg="version">v1.0.0</span></div>
-      <h1><span class="grad" data-cfg="tagline">Never miss a dose.</span><br />Calm care, synced.</h1>
+      <div class="eyebrow"><span class="pulse-dot"></span>Live on Android &bull; Trusted Care</div>
+      <h1><span class="grad">Every dose, on time.</span><br />Peace of mind for every family.</h1>
       <p class="lead" data-cfg="subheadline">
-        Calm, privacy-first medication reminders for patients, families, and clinics. Scan medicine strips, get exact lock-screen alarms, sync across every device, and share doctor-ready PDF reports.
+        A calm, private medication companion built for real life — scan your medicine strip, receive reliable reminders, keep loved ones informed with your consent, and bring clear health records to every doctor visit.
       </p>
       <div class="cta-row">
-        <a href="#" class="btn btn-primary download-trigger">Download MedPulse APK</a>
-        <a href="#features" class="btn btn-ghost">Explore Features &darr;</a>
+        <a href="#" class="btn btn-primary download-trigger">&#8595; Download MedPulse (Android)</a>
+        <a href="#investors" class="btn btn-ghost">For Investors &amp; Partners</a>
       </div>
+      <div class="download-note" id="downloadNote">Direct install &bull; <span data-cfg="version">v1.0.0</span> &bull; Free to use</div>
       <div class="partner-pill" id="partnerPill"></div>
       <div class="trust-row">
-        <span>&#10003; Free to start</span>
-        <span>&#10003; In-app updates</span>
-        <span>&#10003; Zero health data tracked</span>
+        <span>&#10003; Built for patients &amp; families</span>
+        <span>&#10003; Private by default</span>
+        <span>&#10003; Seamless in-app updates</span>
       </div>
     </div>
 
@@ -383,7 +365,7 @@
         <div class="notch"></div>
         <div class="phone-top">
           <div>
-            <div style="color:var(--blue);font-weight:700;font-size:10px;letter-spacing:0.1em;">MORNING PROTOCOL</div>
+            <div style="color:var(--blue);font-weight:700;font-size:10px;letter-spacing:0.1em;">MORNING CARE</div>
             <div class="phone-title">Today</div>
           </div>
           <span class="sync-chip">&#9679; SYNCED</span>
@@ -391,136 +373,176 @@
 
         <div class="dose-card" id="card1">
           <div class="dose-head">
-            <span class="dose-name">Telmi CT 40</span>
+            <span class="dose-name">Blood Pressure Tablet</span>
             <span class="dose-time">08:00 AM</span>
           </div>
-          <div class="dose-meta">Telmisartan + Chlorthalidone &bull; 1 tablet</div>
-          <span class="meal-tag">After food</span>
+          <div class="dose-meta">1 tablet &bull; Daily reminder</div>
+          <span class="meal-tag">After breakfast</span>
           <div class="dose-btns">
-            <button class="d-btn d-take" onclick="logDemo('card1', 'Telmi CT 40 logged as taken')">TAKE DOSE</button>
-            <button class="d-btn d-snooze" onclick="logDemo('card1', 'Snoozed for 15 min')">SNOOZE</button>
+            <button class="d-btn d-take" onclick="logDemo('card1', 'Marked as taken — family updated')">TAKE DOSE</button>
+            <button class="d-btn d-snooze" onclick="logDemo('card1', 'Snoozed calmly for 15 minutes')">SNOOZE</button>
           </div>
         </div>
 
         <div class="dose-card" id="card2">
           <div class="dose-head">
-            <span class="dose-name">Metformin 500mg</span>
+            <span class="dose-name">Diabetes Medication</span>
             <span class="dose-time">09:00 AM</span>
           </div>
-          <div class="dose-meta">~18 days left &bull; Stock tracked</div>
+          <div class="dose-meta">18 days of supply remaining</div>
           <span class="meal-tag">With food</span>
           <div class="dose-btns">
-            <button class="d-btn d-take" onclick="logDemo('card2', 'Metformin 500mg logged as taken')">TAKE DOSE</button>
-            <button class="d-btn d-snooze" onclick="logDemo('card2', 'Snoozed for 15 min')">SNOOZE</button>
+            <button class="d-btn d-take" onclick="logDemo('card2', 'Marked as taken — stock updated')">TAKE DOSE</button>
+            <button class="d-btn d-snooze" onclick="logDemo('card2', 'Snoozed calmly for 15 minutes')">SNOOZE</button>
           </div>
         </div>
 
-        <div class="phone-hint">Tap a button to try MedPulse &bull; Swipe right to edit</div>
+        <div class="phone-hint">Tap a button to preview how MedPulse feels</div>
         <div class="toast" id="demoToast"></div>
       </div>
     </div>
   </section>
 
-  <!-- METRICS STRIP -->
-  <section style="padding-top: 12px; padding-bottom: 42px;">
+  <!-- THE PROBLEM & IMPACT -->
+  <section style="padding-top: 8px; padding-bottom: 36px;">
     <div class="stats reveal">
       <div>
-        <div class="stat-num blue">14-Day</div>
-        <div class="stat-label">Rolling wall-clock schedule engine</div>
+        <div class="stat-num blue">~50%</div>
+        <div class="stat-label">Of long-term medications are missed or mistimed worldwide</div>
       </div>
       <div>
-        <div class="stat-num green">72 hr</div>
-        <div class="stat-label">Single-use caregiver invite codes</div>
+        <div class="stat-num green">Seconds</div>
+        <div class="stat-label">To add a prescription by scanning its strip</div>
       </div>
       <div>
-        <div class="stat-num">0%</div>
-        <div class="stat-label">Health data sent to analytics</div>
+        <div class="stat-num">100%</div>
+        <div class="stat-label">Patient-controlled family sharing &amp; instant revoke</div>
       </div>
       <div>
-        <div class="stat-num blue">1-Tap</div>
-        <div class="stat-label">In-app updates after install</div>
+        <div class="stat-num blue">0</div>
+        <div class="stat-label">Health records sold or shared with advertisers</div>
       </div>
     </div>
   </section>
 
-  <!-- FEATURES -->
-  <section id="features">
+  <!-- PATIENT-FIRST VALUE -->
+  <section id="why">
     <div class="sec-head reveal">
-      <div class="eyebrow">Built for Real Life</div>
-      <h2>Everything patients &amp; families actually need.</h2>
-      <p>Designed to feel native, fast, and stress-free — without clutter, noisy menus, or tedious manual entry.</p>
+      <div class="eyebrow">Built for Patients &amp; Families</div>
+      <h2>Simple enough for every parent. Smart enough for every clinic.</h2>
+      <p>People stop using reminder apps when they feel complicated or stressful. MedPulse makes daily care effortless.</p>
     </div>
 
     <div class="grid-3">
       <div class="card reveal">
         <div class="icon-box">&#128247;</div>
-        <h3>OCR Strip Scanner</h3>
-        <p>Point your camera at any medicine label or strip to extract brand name, strength (mg), and composition directly on-device.</p>
+        <h3>Scan Instead of Typing</h3>
+        <p>Point your camera at any medicine strip to capture the name, strength, and details quickly — reducing setup errors from day one.</p>
       </div>
       <div class="card reveal delay-1">
         <div class="icon-box green">&#9200;</div>
-        <h3>Timezone-Exact Alarms</h3>
-        <p>Stores local wall-clock times with live offset matching so a 6:00 AM dose rings at 6:00 AM with clear meal-flag alerts.</p>
+        <h3>Reliable, Meal-Aware Alerts</h3>
+        <p>Clear reminders tell you exactly what to take and whether it goes before, with, or after food — even when the screen is locked.</p>
       </div>
       <div class="card reveal delay-2">
-        <div class="icon-box amber">&#9729;&#65039;</div>
-        <h3>Realtime Multi-Device Sync</h3>
-        <p>Medications, stock counts, and dose UNDOs stay synchronized across phones automatically, plus pull-to-refresh anytime.</p>
+        <div class="icon-box amber">&#128104;&#8205;&#128105;&#8205;&#128103;</div>
+        <h3>Calm Family Peace of Mind</h3>
+        <p>Invite a trusted family member only when you choose. They see only what you allow, and you can pause or revoke access in one tap.</p>
       </div>
       <div class="card reveal">
-        <div class="icon-box green">&#128104;&#8205;&#128105;&#8205;&#128103;</div>
-        <h3>Consent-First Caregivers</h3>
-        <p>Sharing is off by default. Grant exact permissions with a 72-hour code, SHA-256 hashed contacts, and instant one-tap revoke.</p>
+        <div class="icon-box">&#128196;</div>
+        <h3>Better Doctor Visits</h3>
+        <p>Create a clean, printable medication &amp; adherence summary directly on your phone before any consultation or checkup.</p>
       </div>
       <div class="card reveal delay-1">
-        <div class="icon-box">&#128196;</div>
-        <h3>Doctor-Visit PDF Reports</h3>
-        <p>Generate print-ready A4/Letter schedules with adherence percentages right on your device — zero third-party PDF uploads.</p>
+        <div class="icon-box green">&#128230;</div>
+        <h3>Refill Peace of Mind</h3>
+        <p>Gentle low-stock reminders give patients and families days of advance notice before essential prescriptions run out.</p>
       </div>
       <div class="card reveal delay-2">
-        <div class="icon-box amber">&#128274;</div>
-        <h3>Privacy by Architecture</h3>
-        <p>R8 hardened release builds, Firebase App Check, server-side rules, complete logout wipe, and zero health data in logs.</p>
+        <div class="icon-box amber">&#128241;</div>
+        <h3>Always Stays in Sync</h3>
+        <p>Your medications and taken doses stay seamlessly synced across your devices — and future updates arrive right inside the app.</p>
       </div>
     </div>
   </section>
 
-  <!-- HOW IT WORKS -->
-  <section id="how-it-works">
+  <!-- PRIVACY & TRUST -->
+  <section id="trust">
     <div class="sec-head reveal">
-      <div class="eyebrow">Simple Onboarding</div>
-      <h2>From download to peace of mind in 60 seconds.</h2>
+      <div class="eyebrow">Privacy &amp; Trust</div>
+      <h2>Your health stays yours. Always.</h2>
+      <p>MedPulse is designed around patient dignity and strict data protection — not ad targeting or hidden data brokers.</p>
     </div>
+    <div class="trust-grid">
+      <div class="card reveal">
+        <span class="kicker green">Zero Ads &bull; Zero Selling</span>
+        <h3>No Health Data Monetization</h3>
+        <p>We never sell, rent, or trade medication lists, schedules, or personal health details with advertisers or third parties.</p>
+      </div>
+      <div class="card reveal delay-1">
+        <span class="kicker">Consent First</span>
+        <h3>Sharing Is Off by Default</h3>
+        <p>No family member or clinic can ever view your schedule without your explicit approval, and access can be revoked instantly.</p>
+      </div>
+      <div class="card reveal delay-2">
+        <span class="kicker amber">Clean &amp; Private</span>
+        <h3>Protected Across Every Device</h3>
+        <p>Your data is encrypted in transit, doctor reports are generated right on your device, and signing out clears local device data immediately.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INVESTORS & BUSINESS MODEL -->
+  <section id="investors">
+    <div class="sec-head reveal">
+      <div class="eyebrow">For Investors &amp; Partners</div>
+      <h2>High-retention daily habit meets scalable healthcare distribution.</h2>
+      <p>MedPulse tackles a massive chronic-care adherence gap with low customer acquisition cost through trusted clinics, pharmacies, and families.</p>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div class="card highlight reveal">
+        <span class="kicker">Market Opportunity</span>
+        <h3>Daily Chronic-Care Necessity</h3>
+        <p>Hundreds of millions of households manage daily prescriptions for blood pressure, diabetes, cardiac, and elder care. Poor adherence drives avoidable complications and repeat visits — creating urgent demand for a simple, trusted consumer habit loop.</p>
+      </div>
+      <div class="card reveal delay-1">
+        <span class="kicker green">Distribution Advantage</span>
+        <h3>B2B2C Partner Onboarding</h3>
+        <p>Instead of expensive paid ads alone, MedPulse partners with local clinics and pharmacies using trackable partner codes. Every prescription bag and clinic desk becomes a high-trust patient acquisition channel.</p>
+      </div>
+    </div>
+
     <div class="grid-3">
       <div class="card reveal">
-        <div class="stat-num blue" style="font-size:28px;margin-bottom:8px;">01</div>
-        <h3>Install &amp; Sign In</h3>
-        <p>Continue with Google for realtime cloud backup, or use Guest mode locally. Optional partner code supported.</p>
+        <span class="kicker">Stage 1 &bull; Free</span>
+        <h3>Patient Acquisition</h3>
+        <p>Free daily reminders, strip scanning, refill alerts, and doctor-visit reports drive strong organic word-of-mouth inside families.</p>
       </div>
       <div class="card reveal delay-1">
-        <div class="stat-num green" style="font-size:28px;margin-bottom:8px;">02</div>
-        <h3>Scan &amp; Schedule</h3>
-        <p>Scan a medicine strip or search the unified RxNorm + OpenFDA directory, add times, meal flags, and stock count.</p>
+        <span class="kicker green">Stage 2 &bull; Subscription</span>
+        <h3>Family Care Plus</h3>
+        <p>Recurring revenue from multi-caregiver coordination, missed-dose peace-of-mind alerts, and extended adherence history for aging parents.</p>
       </div>
       <div class="card reveal delay-2">
-        <div class="stat-num" style="font-size:28px;margin-bottom:8px;">03</div>
-        <h3>Stay on Track Together</h3>
-        <p>Log doses in one tap, invite a family caregiver with explicit consent, and export PDFs before every clinic visit.</p>
+        <span class="kicker amber">Stage 3 &bull; B2B Partnerships</span>
+        <h3>Clinics &amp; Pharmacies</h3>
+        <p>Partner-branded patient onboarding, timely refill reminders, and chronic-care program support that improves patient retention.</p>
       </div>
     </div>
   </section>
 
-  <!-- PARTNERS -->
-  <section id="partners">
+  <!-- CTA -->
+  <section>
     <div class="cta-banner reveal">
       <div>
-        <div class="eyebrow" style="margin-bottom:14px;">Clinics &amp; Pharmacies</div>
-        <h2>Give patients a reminder they’ll actually keep using.</h2>
-        <p>Share MedPulse with a trackable partner code (e.g. <code>?partner=CLINIC01</code>) to measure installs with zero personal or health data collected.</p>
+        <div class="eyebrow" style="margin-bottom:14px;">Ready to Experience MedPulse</div>
+        <h2>Start caring with calm confidence today.</h2>
+        <p>Download MedPulse directly on Android — or partner with us to bring reliable medication care to your patients, pharmacy customers, and investors.</p>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;">
-        <a href="#" class="btn btn-primary download-trigger">Get Latest APK</a>
-        <a href="https://github.com/PriyanshuBal/medication-reminder-app" class="btn btn-ghost" target="_blank" rel="noopener">View on GitHub</a>
+        <a href="#" class="btn btn-primary download-trigger">&#8595; Download APK Directly</a>
       </div>
     </div>
   </section>
@@ -528,25 +550,25 @@
   <!-- FAQ -->
   <section id="faq" style="max-width:860px;">
     <div class="sec-head reveal">
-      <div class="eyebrow">Questions</div>
-      <h2>Frequently asked questions.</h2>
+      <div class="eyebrow">Common Questions</div>
+      <h2>Clear answers for patients &amp; families.</h2>
     </div>
     <div class="reveal">
       <details open>
-        <summary>Do users need to visit GitHub again when a new update ships?</summary>
-        <p>No. Once you install the permanently signed <strong>v1.0.0</strong> APK, MedPulse checks for new releases automatically and shows an <strong>Update available</strong> banner inside the app to upgrade in place.</p>
+        <summary>Is MedPulse safe and private to use?</summary>
+        <p>Yes. Your health data is never sold or used for advertising. Family sharing is completely off until you explicitly invite someone, and doctor reports are created right on your phone.</p>
       </details>
       <details>
-        <summary>Is my medication or personal health data tracked?</summary>
-        <p>Never. MedPulse uses a strict telemetry allowlist with zero medication names, dosages, compositions, times, emails, or phone numbers sent to Analytics or Crashlytics.</p>
+        <summary>Will I need to re-download the app from a website for future updates?</summary>
+        <p>No. Once installed, MedPulse automatically notifies you inside the app whenever a newer version is ready, so you can update directly in one tap without losing your medicines or history.</p>
       </details>
       <details>
-        <summary>How does family caregiver sharing stay private?</summary>
-        <p>Sharing is strictly off by default. Owners create a scoped, single-use 72-hour invite code, contacts are SHA-256 hashed, and revocation takes effect immediately.</p>
+        <summary>Does MedPulse replace a doctor’s prescription or medical advice?</summary>
+        <p>No. MedPulse is a supportive reminder and organization tool based on user-entered information. Always confirm prescriptions and dosages with your doctor or pharmacist.</p>
       </details>
       <details>
-        <summary>How do I customize this page later?</summary>
-        <p>Update <code>site/config.js</code> for the app name, version, download link, or analytics hook — every push to <code>main</code> automatically updates the live GitHub Pages site.</p>
+        <summary>How can clinics, pharmacies, or investors connect with MedPulse?</summary>
+        <p>We are actively onboarding pilot clinics, pharmacies, and early strategic partners. Use a partner referral link when sharing the app to track community impact privately.</p>
       </details>
     </div>
   </section>
@@ -554,45 +576,98 @@
 
 <footer>
   <div class="footer-inner">
-    <div><strong data-cfg="appName">MedPulse</strong> &bull; Calm, privacy-first medication care.</div>
+    <div><strong data-cfg="appName">MedPulse</strong> &bull; Calm, trusted medication care for patients &amp; families.</div>
     <div style="display:flex;gap:18px;">
-      <a href="#features">Features</a>
-      <a href="#partners">Partners</a>
-      <a href="https://github.com/PriyanshuBal/medication-reminder-app/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="#why">Features</a>
+      <a href="#trust">Privacy</a>
+      <a href="#investors">Investors</a>
+      <a href="#" class="download-trigger">Download</a>
     </div>
   </div>
 </footer>
 
 <script src="config.js"></script>
 <script>
-  // 1. Hydrate editable config values
   const cfg = window.MEDPULSE_CONFIG || {};
   document.querySelectorAll('[data-cfg]').forEach(el => {
     const key = el.getAttribute('data-cfg');
     if (cfg[key]) el.textContent = cfg[key];
   });
 
-  // 2. Partner code attribution (?partner=CODE, strictly non-PII)
+  // Partner attribution (?partner=CODE, strictly non-PII)
   const rawPartner = new URLSearchParams(location.search).get('partner') || '';
   const partnerCode = rawPartner.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24) || 'DIRECT';
   if (partnerCode !== 'DIRECT') {
     const pill = document.getElementById('partnerPill');
-    pill.textContent = `Referred by partner: ${partnerCode} (enter this code inside MedPulse too)`;
+    pill.textContent = `Welcome! Partner referral active: ${partnerCode}`;
     pill.style.display = 'inline-block';
   }
 
-  document.querySelectorAll('.download-trigger').forEach(btn => {
-    btn.setAttribute('href', cfg.releasePageUrl || '#');
-    btn.setAttribute('target', '_blank');
-    btn.setAttribute('rel', 'noopener');
-    btn.addEventListener('click', () => {
-      if (typeof cfg.onTrackDownloadClick === 'function') {
-        cfg.onTrackDownloadClick(partnerCode);
+  // Keep direct APK URL automatically pointed at the latest published release APK
+  let activeApkUrl = cfg.directApkUrl || '';
+  let activeApkName = cfg.apkFileName || 'MedPulse.apk';
+
+  async function resolveLatestApk() {
+    if (!cfg.latestReleaseApi) return;
+    try {
+      const res = await fetch(cfg.latestReleaseApi, {
+        headers: { 'Accept': 'application/vnd.github+json' }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const asset = (data.assets || []).find(a =>
+        typeof a.name === 'string' &&
+        a.name.toLowerCase().endsWith('.apk') &&
+        typeof a.browser_download_url === 'string' &&
+        a.browser_download_url.startsWith('https://')
+      );
+      if (asset) {
+        activeApkUrl = asset.browser_download_url;
+        const ver = (data.tag_name || cfg.version || 'latest').replace(/[^a-zA-Z0-9._-]/g, '');
+        activeApkName = `MedPulse-${ver}.apk`;
+        document.querySelectorAll('[data-cfg="version"]').forEach(el => {
+          el.textContent = ver;
+        });
       }
+    } catch (_) {
+      // Fallback safely to configured directApkUrl
+    }
+  }
+
+  function triggerDirectDownload(e) {
+    e.preventDefault();
+    if (typeof cfg.onTrackDownloadClick === 'function') {
+      cfg.onTrackDownloadClick(partnerCode);
+    }
+    if (!activeApkUrl) return;
+    const note = document.getElementById('downloadNote');
+    if (note) {
+      note.textContent = `Downloading ${activeApkName} directly… Open the file when finished to install.`;
+      note.style.color = '#7ae596';
+    }
+    const a = document.createElement('a');
+    a.href = activeApkUrl;
+    a.setAttribute('download', activeApkName);
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  document.querySelectorAll('.download-trigger').forEach(btn => {
+    btn.setAttribute('href', activeApkUrl);
+    btn.setAttribute('download', activeApkName);
+    btn.addEventListener('click', triggerDirectDownload);
+  });
+
+  resolveLatestApk().then(() => {
+    document.querySelectorAll('.download-trigger').forEach(btn => {
+      btn.setAttribute('href', activeApkUrl);
+      btn.setAttribute('download', activeApkName);
     });
   });
 
-  // 3. Smooth scroll progress bar
+  // Scroll progress bar
   const scrollBar = document.getElementById('scrollBar');
   window.addEventListener('scroll', () => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -600,7 +675,7 @@
     scrollBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
   }, { passive: true });
 
-  // 4. Scroll-triggered reveal animations
+  // Scroll-reveal animations
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
@@ -611,7 +686,7 @@
   }, { threshold: 0.14 });
   document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
-  // 5. Subtle 3D tilt gesture on hero phone preview
+  // Subtle 3D tilt gesture on phone preview
   const phone = document.getElementById('phoneTilt');
   const wrap = document.querySelector('.phone-wrap');
   if (wrap && phone && window.matchMedia('(pointer: fine)').matches) {
@@ -628,7 +703,6 @@
     });
   }
 
-  // 6. Interactive hero demo buttons
   function logDemo(cardId, msg) {
     const card = document.getElementById(cardId);
     const toast = document.getElementById('demoToast');
