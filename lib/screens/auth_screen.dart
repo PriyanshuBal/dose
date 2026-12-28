@@ -12,8 +12,7 @@ import '../widgets/hud_components.dart';
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, this.isLaunchGate = false});
 
-  /// When `true`, rendered as the initial launch welcome/sign-in gate with a
-  /// **Continue as Guest** button instead of a back arrow.
+  /// When `true`, rendered as the mandatory launch sign-in gate with no back arrow.
   final bool isLaunchGate;
 
   @override
@@ -145,19 +144,6 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<void> _continueAsGuest() async {
-    final partnerCode = await _persistPartnerCodeIfPresent();
-    await TelemetryService.instance.logEvent(
-      'onboarding_guest_chosen',
-      partnerCode: partnerCode,
-    );
-    if (!mounted) return;
-    final controller = context.read<MedicationController>();
-    await controller.continueAsGuest();
-    if (!mounted) return;
-    if (!widget.isLaunchGate) Navigator.of(context).pop();
-  }
-
   String _cleanError(Object error) {
     final text = error.toString();
     return text.replaceFirst('Bad state: ', '').replaceFirst('Exception: ', '');
@@ -239,7 +225,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Sign in to back up medications, alarms, and adherence streaks across reinstalls — or continue locally as a guest.',
+                  'Sign in with Google or email to securely access and sync your medications, alarms, and adherence streaks.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -610,25 +596,6 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _continueAsGuest,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.person_outline_rounded, size: 19),
-                  label: const Text(
-                    'CONTINUE AS GUEST (NO LOGIN)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
                     ),
                   ),
                 ),

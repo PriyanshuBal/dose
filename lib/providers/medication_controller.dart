@@ -185,8 +185,8 @@ class MedicationController extends ChangeNotifier {
       _cloudSync.currentUserId != null &&
       !_cloudSync.isAnonymousUser;
 
-  /// True on first launch until the user signs in with Google/Email or taps Guest mode.
-  bool get shouldShowAuthGate => !isSignedInWithAccount && !_hasChosenGuest;
+  /// Strictly requires Google or Email sign-in before using the app.
+  bool get shouldShowAuthGate => !isSignedInWithAccount;
 
   Future<void> continueAsGuest() async {
     _hasChosenGuest = true;

@@ -184,22 +184,21 @@ void main() {
       expect(reloaded.isDarkMode, isFalse);
     });
 
-    test('auth gate prompts on first launch and persists guest mode choice',
+    test('auth gate strictly requires sign-in even if legacy guest flag is set',
         () async {
       final storage = StorageService();
+      await storage.setChosenGuest(true);
       final controller = MedicationController(storageService: storage);
       await controller.initialize();
 
       expect(controller.shouldShowAuthGate, isTrue);
-      expect(controller.hasChosenGuest, isFalse);
 
       await controller.continueAsGuest();
-      expect(controller.shouldShowAuthGate, isFalse);
-      expect(controller.hasChosenGuest, isTrue);
+      expect(controller.shouldShowAuthGate, isTrue);
 
       final reloaded = MedicationController(storageService: storage);
       await reloaded.initialize();
-      expect(reloaded.shouldShowAuthGate, isFalse);
+      expect(reloaded.shouldShowAuthGate, isTrue);
     });
   });
 
