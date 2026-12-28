@@ -6,7 +6,6 @@ import '../models/medication.dart';
 import '../models/schedule.dart';
 import '../providers/medication_controller.dart';
 import '../theme/app_theme.dart';
-import '../widgets/data_backup_sheet.dart';
 import '../widgets/export_schedule_sheet.dart';
 import '../widgets/hud_components.dart';
 import '../widgets/medication_icon.dart';
@@ -135,49 +134,27 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                IconButton(
-                  tooltip: 'Caregiver & family sharing',
+                FilledButton.tonalIcon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const SharingScreen(),
                     ),
                   ),
-                  style: IconButton.styleFrom(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     backgroundColor: theme.colorScheme.primary.withValues(
-                      alpha: theme.brightness == Brightness.dark ? 0.12 : 0.08,
+                      alpha: theme.brightness == Brightness.dark ? 0.18 : 0.12,
                     ),
-                    side: BorderSide(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.25),
-                    ),
+                    foregroundColor: theme.colorScheme.primary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: Icon(
-                    Icons.group_outlined,
-                    size: 19,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                IconButton(
-                  tooltip: 'Data, backup & sync',
-                  onPressed: () => DataBackupSheet.show(context),
-                  style: IconButton.styleFrom(
-                    backgroundColor: theme.colorScheme.primary.withValues(
-                      alpha: theme.brightness == Brightness.dark ? 0.12 : 0.08,
-                    ),
-                    side: BorderSide(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.25),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: Icon(
-                    Icons.shield_outlined,
-                    size: 19,
-                    color: theme.colorScheme.primary,
+                  icon: const Icon(Icons.group_rounded, size: 17),
+                  label: const Text(
+                    'Caregiver',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -197,9 +174,9 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                   onChanged: (value) => setState(() => _searchQuery = value),
                 ),
                 const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerLeft,
+                Center(
                   child: Wrap(
+                    alignment: WrapAlignment.center,
                     spacing: 8,
                     runSpacing: 8,
                     children: [

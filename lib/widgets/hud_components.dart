@@ -2,7 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Subtle sci-fi technical grid & controlled ambient glow background.
+/// Smooth ambient indigo-glow background matching the reference dashboard UI.
 class HudGridBackground extends StatelessWidget {
   const HudGridBackground({super.key, required this.child});
 
@@ -38,14 +38,14 @@ class _HudGridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Controlled ambient glow (top-right cyan, bottom-left subtle purple).
+    // Soft ambient radial glow (top-right indigo, bottom-left subtle violet).
     final topGlow = Paint()
       ..shader = RadialGradient(
-        center: const Alignment(0.85, -0.9),
-        radius: 1.05,
+        center: const Alignment(0.75, -0.85),
+        radius: 1.15,
         colors: [
           (isDark ? AppTheme.cyanAccent : AppTheme.lightCyanAccent)
-              .withValues(alpha: isDark ? 0.08 : 0.06),
+              .withValues(alpha: isDark ? 0.14 : 0.08),
           Colors.transparent,
         ],
       ).createShader(Offset.zero & size);
@@ -53,29 +53,15 @@ class _HudGridPainter extends CustomPainter {
 
     final bottomGlow = Paint()
       ..shader = RadialGradient(
-        center: const Alignment(-0.85, 0.9),
-        radius: 0.95,
+        center: const Alignment(-0.8, 0.9),
+        radius: 1.0,
         colors: [
           (isDark ? AppTheme.cyberPurple : AppTheme.lightPurple)
-              .withValues(alpha: isDark ? 0.065 : 0.04),
+              .withValues(alpha: isDark ? 0.09 : 0.05),
           Colors.transparent,
         ],
       ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, bottomGlow);
-
-    // Fine technical grid lines.
-    const step = 36.0;
-    final gridPaint = Paint()
-      ..color = (isDark ? AppTheme.cyanAccent : AppTheme.lightCyanAccent)
-          .withValues(alpha: isDark ? 0.032 : 0.045)
-      ..strokeWidth = 0.6;
-
-    for (double x = 0; x <= size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-    for (double y = 0; y <= size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
   }
 
   @override
@@ -83,13 +69,13 @@ class _HudGridPainter extends CustomPainter {
       oldDelegate.isDark != isDark;
 }
 
-/// Translucent glassmorphism container with thin luminous border & optional HUD ticks.
+/// Smooth elevated card matching the sleek rounded glass texture in the video.
 class GlassHudCard extends StatelessWidget {
   const GlassHudCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(14),
-    this.borderRadius = 18,
+    this.padding = const EdgeInsets.all(16),
+    this.borderRadius = 20,
     this.accentColor,
     this.showCornerTicks = false,
     this.enableBlur = false,
@@ -108,53 +94,40 @@ class GlassHudCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final accent = accentColor ?? theme.colorScheme.primary;
     final bgColor = isDark
-        ? AppTheme.darkCard.withValues(alpha: enableBlur ? 0.68 : 0.88)
-        : AppTheme.lightCard.withValues(alpha: enableBlur ? 0.78 : 0.94);
+        ? AppTheme.darkCard.withValues(alpha: enableBlur ? 0.78 : 0.94)
+        : AppTheme.lightCard;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.07)
+        : const Color(0xFFE3E8F2);
 
     Widget content = Container(
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: accent.withValues(alpha: isDark ? 0.22 : 0.18),
+          color: borderColor,
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? accent.withValues(alpha: 0.06)
-                : const Color(0xFF0F1B29).withValues(alpha: 0.05),
-            blurRadius: isDark ? 16 : 12,
-            offset: const Offset(0, 4),
+                ? Colors.black.withValues(alpha: 0.28)
+                : const Color(0xFF1F305E).withValues(alpha: 0.06),
+            blurRadius: isDark ? 20 : 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          if (showCornerTicks)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _CornerTicksPainter(
-                    color: accent.withValues(alpha: isDark ? 0.65 : 0.45),
-                    radius: borderRadius,
-                  ),
-                ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: onTap == null
+            ? Padding(padding: padding, child: child)
+            : InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(borderRadius),
+                child: Padding(padding: padding, child: child),
               ),
-            ),
-          Material(
-            type: MaterialType.transparency,
-            child: onTap == null
-                ? Padding(padding: padding, child: child)
-                : InkWell(
-                    onTap: onTap,
-                    borderRadius: BorderRadius.circular(borderRadius),
-                    child: Padding(padding: padding, child: child),
-                  ),
-          ),
-        ],
       ),
     );
 
@@ -175,63 +148,6 @@ class GlassHudCard extends StatelessWidget {
 
     return content;
   }
-}
-
-class _CornerTicksPainter extends CustomPainter {
-  _CornerTicksPainter({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    const len = 10.0;
-    const inset = 1.0;
-
-    // Top-left bracket
-    canvas.drawLine(
-      const Offset(inset, inset + len),
-      const Offset(inset, inset + 4),
-      paint,
-    );
-    canvas.drawLine(
-      const Offset(inset + 4, inset),
-      const Offset(inset + len, inset),
-      paint,
-    );
-    // Top-right bracket
-    canvas.drawLine(
-      Offset(size.width - inset - len, inset),
-      Offset(size.width - inset - 4, inset),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(size.width - inset, inset + 4),
-      Offset(size.width - inset, inset + len),
-      paint,
-    );
-    // Bottom-right bracket
-    canvas.drawLine(
-      Offset(size.width - inset, size.height - inset - len),
-      Offset(size.width - inset, size.height - inset - 4),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(size.width - inset - 4, size.height - inset),
-      Offset(size.width - inset - len, size.height - inset),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CornerTicksPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 /// Subtle breathing luminous indicator dot used for live protocol headers.

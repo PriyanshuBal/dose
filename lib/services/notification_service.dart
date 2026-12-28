@@ -325,7 +325,7 @@ class NotificationService {
       sound: const RawResourceAndroidNotificationSound('med_alarm'),
       enableVibration: true,
       vibrationPattern: Int64List.fromList([0, 600, 300, 600, 300, 600]),
-      fullScreenIntent: false,
+      fullScreenIntent: true,
       visibility: NotificationVisibility.public,
       autoCancel: true,
       additionalFlags: insistent ? Int32List.fromList([_flagInsistent]) : null,
@@ -338,7 +338,7 @@ class NotificationService {
         ),
         AndroidNotificationAction(
           actionSnoozeId,
-          'SNOOZE 10M',
+          'SNOOZE',
           showsUserInterface: true,
           cancelNotification: true,
         ),
