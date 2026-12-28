@@ -150,7 +150,7 @@ class _SharingScreenState extends State<SharingScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Sharing is OFF by default. Every grant requires explicit consent, uses a SHA-256 hashed contact & single-use 72-hour token, and can be revoked immediately.',
+                'Sharing is off by default. Revoke anytime.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -160,7 +160,7 @@ class _SharingScreenState extends State<SharingScreen> {
         ),
       ),
       const SizedBox(height: 16),
-      const HudSectionHeader(title: 'Create Explicit Share Grant'),
+      const HudSectionHeader(title: 'Invite Caregiver'),
       const SizedBox(height: 10),
       GlassHudCard(
         accentColor: accent,
@@ -172,7 +172,7 @@ class _SharingScreenState extends State<SharingScreen> {
               keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(
                 labelText: 'Caregiver email or phone',
-                hintText: 'Stored as SHA-256 hash only',
+                hintText: 'Email or phone',
                 prefixIcon: Icon(Icons.person_add_alt_1_rounded),
               ),
             ),
@@ -277,7 +277,7 @@ class _SharingScreenState extends State<SharingScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Have a 72-hour invite code from a family member? Paste it here to view only the scope they granted.',
+              'Enter a 72-hour invite code.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -287,7 +287,7 @@ class _SharingScreenState extends State<SharingScreen> {
               controller: _inviteCodeController,
               decoration: const InputDecoration(
                 labelText: 'One-time invite code',
-                hintText: 'Paste UUID invite code',
+                hintText: 'Paste code',
                 prefixIcon: Icon(Icons.vpn_key_outlined),
               ),
             ),

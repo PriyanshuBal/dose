@@ -39,10 +39,9 @@ class NotificationService {
   /// Invoked when the user taps the **SNOOZE 10M** action button on an alarm.
   ValueChanged<String>? onAlarmSnoozeAction;
 
-  /// New channel ID so Android 8+ creates a fresh alarm-stream channel with
-  /// DND bypass, loud alarm audio usage, and custom looping sound instead of
-  /// reusing an older cached notification channel.
-  static const String _channelId = 'med_alarms_v3_channel';
+  /// Fresh channel ID so Android 8+ creates a clean full-screen alarm-stream
+  /// channel with DND bypass, loud audio usage, and insistent looping sound.
+  static const String _channelId = 'med_alarms_v4_channel';
   static const String _channelName = 'Medication Alarms';
   static const String _channelDescription =
       'High-priority ringing alarms with custom sound for scheduled medications.';

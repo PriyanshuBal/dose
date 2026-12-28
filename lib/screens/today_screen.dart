@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../widgets/adherence_ring.dart';
 import '../widgets/dose_card.dart';
 import '../widgets/hud_components.dart';
+import '../widgets/theme_ink_reveal.dart';
 import '../widgets/update_banner.dart';
 import 'auth_screen.dart';
 import 'medication_form_screen.dart';
@@ -132,30 +133,43 @@ class TodayScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                // Light / Dark Mode toggle
-                IconButton(
-                  tooltip:
-                      isDark ? 'Switch to light mode' : 'Switch to dark mode',
-                  onPressed: controller.toggleThemeMode,
-                  style: IconButton.styleFrom(
-                    backgroundColor: theme.colorScheme.primary
-                        .withValues(alpha: isDark ? 0.12 : 0.08),
-                    side: BorderSide(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.25),
+                // Light / Dark Mode toggle with ink-spread reveal animation
+                Builder(
+                  builder: (btnContext) => IconButton(
+                    tooltip: isDark
+                        ? 'Switch to light mode'
+                        : 'Switch to dark mode',
+                    onPressed: () {
+                      final box = btnContext.findRenderObject() as RenderBox?;
+                      final origin = box != null
+                          ? box.localToGlobal(box.size.center(Offset.zero))
+                          : Offset.zero;
+                      ThemeInkRevealController.instance.toggleWithInk(
+                        origin: origin,
+                        onToggle: controller.toggleThemeMode,
+                      );
+                    },
+                    style: IconButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary
+                          .withValues(alpha: isDark ? 0.12 : 0.08),
+                      side: BorderSide(
+                        color:
+                            theme.colorScheme.primary.withValues(alpha: 0.25),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: Icon(
-                      isDark
-                          ? Icons.light_mode_rounded
-                          : Icons.dark_mode_rounded,
-                      key: ValueKey(isDark),
-                      size: 19,
-                      color: theme.colorScheme.primary,
+                    icon: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: Icon(
+                        isDark
+                            ? Icons.light_mode_rounded
+                            : Icons.dark_mode_rounded,
+                        key: ValueKey(isDark),
+                        size: 19,
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),

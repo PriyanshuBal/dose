@@ -8,6 +8,7 @@ import '../providers/medication_controller.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hud_components.dart';
+import 'alarm_ring_screen.dart';
 import 'history_screen.dart';
 import 'medication_form_screen.dart';
 import 'medications_screen.dart';
@@ -96,8 +97,31 @@ class _HomeShellState extends State<HomeShell> {
 
   void _handleNotificationTap(String medicationId) {
     if (!mounted) return;
-    // Open the app normally on the Today dashboard (never jump directly to edit).
     setState(() => _selectedIndex = 0);
+    if (medicationId == 'test_alarm') return;
+
+    final controller = context.read<MedicationController>();
+    final todayDoses = controller.getDosesForDate(DateTime.now());
+    final pending = todayDoses
+        .where(
+          (d) =>
+              d.medication.id == medicationId &&
+              d.status != DoseStatus.taken &&
+              d.status != DoseStatus.skipped,
+        )
+        .firstOrNull;
+    if (pending == null) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => AlarmRingScreen(
+          medication: pending.medication,
+          onTaken: () => _handleAlarmTakeAction(medicationId),
+          onSnooze: () => _handleAlarmSnoozeAction(medicationId),
+        ),
+      ),
+    );
   }
 
   void _openForm({Medication? existing}) {

@@ -8,6 +8,7 @@ import 'services/sync_coordinator.dart';
 import 'services/telemetry_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/hud_components.dart';
+import 'widgets/theme_ink_reveal.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,15 +47,17 @@ class MedicationReminderApp extends StatelessWidget {
             rootScreen = const HomeShell();
           }
 
-          return MaterialApp(
-            title: 'MedPulse',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme(),
-            darkTheme: AppTheme.darkTheme(),
-            themeMode: controller.themeMode,
-            home: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: rootScreen,
+          return ThemeInkReveal(
+            child: MaterialApp(
+              title: 'MedPulse',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.lightTheme(),
+              darkTheme: AppTheme.darkTheme(),
+              themeMode: controller.themeMode,
+              home: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: rootScreen,
+              ),
             ),
           );
         },
