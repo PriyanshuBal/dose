@@ -39,9 +39,10 @@ class NotificationService {
   /// Invoked when the user taps the **SNOOZE 10M** action button on an alarm.
   ValueChanged<String>? onAlarmSnoozeAction;
 
-  /// New channel ID so Android 8+ applies the alarm audio usage & custom sound
-  /// instead of reusing an older cached notification channel.
-  static const String _channelId = 'med_alarms_v2_channel';
+  /// New channel ID so Android 8+ creates a fresh alarm-stream channel with
+  /// DND bypass, loud alarm audio usage, and custom looping sound instead of
+  /// reusing an older cached notification channel.
+  static const String _channelId = 'med_alarms_v3_channel';
   static const String _channelName = 'Medication Alarms';
   static const String _channelDescription =
       'High-priority ringing alarms with custom sound for scheduled medications.';
@@ -209,6 +210,7 @@ class NotificationService {
         settings: settings,
         onDidReceiveNotificationResponse: _handleNotificationResponse,
       );
+      await _ensureAlarmChannel();
       await _requestNativePermissions();
       _initialized = result ?? true;
     } catch (e) {
@@ -229,6 +231,29 @@ class NotificationService {
       return;
     }
     onNotificationTap?.call(payload);
+  }
+
+  Future<void> _ensureAlarmChannel() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final channel = AndroidNotificationChannel(
+        _channelId,
+        _channelName,
+        description: _channelDescription,
+        importance: Importance.max,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound('med_alarm'),
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        bypassDnd: true,
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 700, 250, 700, 250, 700]),
+      );
+      await androidPlugin?.createNotificationChannel(channel);
+    } catch (e) {
+      debugPrint('Alarm channel setup skipped: $e');
+    }
   }
 
   Future<void> _requestNativePermissions() async {
@@ -317,6 +342,7 @@ class NotificationService {
       _channelId,
       _channelName,
       channelDescription: _channelDescription,
+      channelBypassDnd: true,
       importance: Importance.max,
       priority: Priority.max,
       category: AndroidNotificationCategory.alarm,
@@ -324,7 +350,7 @@ class NotificationService {
       playSound: true,
       sound: const RawResourceAndroidNotificationSound('med_alarm'),
       enableVibration: true,
-      vibrationPattern: Int64List.fromList([0, 600, 300, 600, 300, 600]),
+      vibrationPattern: Int64List.fromList([0, 700, 250, 700, 250, 700]),
       fullScreenIntent: true,
       visibility: NotificationVisibility.public,
       autoCancel: true,

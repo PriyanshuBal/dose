@@ -14,7 +14,6 @@ import '../widgets/hud_components.dart';
 import '../widgets/update_banner.dart';
 import 'auth_screen.dart';
 import 'medication_form_screen.dart';
-import 'sharing_screen.dart';
 
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key, required this.onAddMedication});
@@ -106,31 +105,6 @@ class TodayScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Caregiver & Family Sharing button (clearly accessible from home)
-                IconButton(
-                  tooltip: 'Caregiver & family sharing',
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SharingScreen(),
-                    ),
-                  ),
-                  style: IconButton.styleFrom(
-                    backgroundColor: theme.colorScheme.primary
-                        .withValues(alpha: isDark ? 0.16 : 0.10),
-                    side: BorderSide(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.28),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: Icon(
-                    Icons.group_rounded,
-                    size: 19,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 6),
                 // User Account & Cloud Sync button
                 IconButton(
                   tooltip: 'Account & cloud sync',
