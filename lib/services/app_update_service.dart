@@ -35,9 +35,9 @@ class AppUpdateService {
   );
 
   static const String _pagesVersionEndpoint =
-      'https://priyanshubal.github.io/medication-reminder-app/version.json';
+      'https://priyanshubal.github.io/dose/version.json';
   static const String _latestReleaseEndpoint =
-      'https://api.github.com/repos/PriyanshuBal/medication-reminder-app/releases/latest';
+      'https://api.github.com/repos/PriyanshuBal/dose/releases/latest';
   static const String _dismissedKey = 'dismissed_update_version_v1';
 
   final http.Client _client;

@@ -9,9 +9,9 @@ window.MEDPULSE_CONFIG = {
     "A calm, private medication companion built for real life — scan your medicine strip, receive reliable reminders, keep loved ones informed with your consent, and bring clear health records to every doctor visit.",
   version: "v1.0.6",
   directApkUrl:
-    "https://github.com/PriyanshuBal/medication-reminder-app/releases/download/v1.0.6/app-release.apk",
+    "https://github.com/PriyanshuBal/dose/releases/download/v1.0.6/app-release.apk",
   latestReleaseApi:
-    "https://api.github.com/repos/PriyanshuBal/medication-reminder-app/releases/latest",
+    "https://api.github.com/repos/PriyanshuBal/dose/releases/latest",
   apkFileName: "Dose-v1.0.6.apk",
   contactEmail: "balpriyanshu02@gmail.com",
   onTrackDownloadClick(partnerCode) {
