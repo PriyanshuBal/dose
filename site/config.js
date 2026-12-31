@@ -7,12 +7,12 @@ window.MEDPULSE_CONFIG = {
   tagline: "Every dose, on time. Peace of mind for every family.",
   subheadline:
     "A calm, private medication companion built for real life — scan your medicine strip, receive reliable reminders, keep loved ones informed with your consent, and bring clear health records to every doctor visit.",
-  version: "v1.0.6",
+  version: "v1.0.8",
   directApkUrl:
-    "https://github.com/PriyanshuBal/dose/releases/download/v1.0.6/app-release.apk",
+    "https://github.com/PriyanshuBal/dose/releases/download/v1.0.8/app-release.apk",
   latestReleaseApi:
     "https://api.github.com/repos/PriyanshuBal/dose/releases/latest",
-  apkFileName: "Dose-v1.0.6.apk",
+  apkFileName: "Dose-v1.0.8.apk",
   contactEmail: "balpriyanshu02@gmail.com",
   onTrackDownloadClick(partnerCode) {
     if (typeof window.gtag === "function") {
