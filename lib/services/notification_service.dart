@@ -654,6 +654,46 @@ class NotificationService {
     }
   }
 
+  /// Cancels every scheduled/pending alarm registered with Android AlarmManager.
+  /// Prevents orphaned or phantom alarms from ever ringing after edits/deletes.
+  Future<void> cancelAllScheduledAlarms() async {
+    for (final timers in _webTimers.values) {
+      for (final timer in timers) {
+        timer.cancel();
+      }
+    }
+    _webTimers.clear();
+    for (final timer in _webSnoozeTimers) {
+      timer.cancel();
+    }
+    _webSnoozeTimers.clear();
+
+    if (!_initialized || kIsWeb) return;
+    try {
+      await _plugin.cancelAll();
+    } catch (_) {
+      debugPrint('Failed to cancel all alarms.');
+    }
+  }
+
+  /// Wipes every stale/orphaned alarm in AlarmManager and freshly schedules
+  /// ONLY the exact currently active medications.
+  Future<void> reconcileAlarmsForMedications(
+    List<Medication> medications,
+  ) async {
+    if (!_initialized) {
+      await initialize();
+    }
+    if (!_initialized) return;
+    await cancelAllScheduledAlarms();
+    _configureLocalTimeZone();
+    for (final med in medications) {
+      if (med.isActive) {
+        await rescheduleForMedication(med);
+      }
+    }
+  }
+
   Future<void> cancelForMedication(Medication medication) async {
     _cancelWebTimers(medication.id);
     if (!_initialized || kIsWeb) return;

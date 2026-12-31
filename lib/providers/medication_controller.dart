@@ -82,6 +82,21 @@ class MedicationController extends ChangeNotifier {
     _realtimeSub = null;
   }
 
+  String _scheduleSignature(List<Medication> meds) {
+    final sorted = [...meds]..sort((a, b) => a.id.compareTo(b.id));
+    final buffer = StringBuffer();
+    for (final m in sorted) {
+      final times = m.scheduleTimes.map((t) => t.toKey()).join(',');
+      final days = m.daysOfWeek.join(',');
+      buffer.write(
+        '${m.id}|${m.isActive}|${m.recurrence.name}|${m.intervalDays}|'
+        '${m.startDate?.toIso8601String()}|${m.endDate?.toIso8601String()}|'
+        '$times|$days|${m.mealRelation.name}|${m.name};',
+      );
+    }
+    return buffer.toString();
+  }
+
   void _startRealtimeSync() {
     _stopRealtimeSync();
     if (!isSignedInWithAccount) return;
@@ -93,25 +108,17 @@ class MedicationController extends ChangeNotifier {
         try {
           // Mirror authoritative Firestore state so adds, edits, deletes,
           // and dose-log UNDOs reflect instantaneously across all devices.
-          final previousMeds = _medications;
+          final previousSignature = _scheduleSignature(_medications);
           _medications = remote.medications;
           _doseLogs = Map<String, DoseLog>.from(remote.doseLogs);
           await _repository.saveMedications(_medications);
           await _repository.saveDoseLogs(_doseLogs);
 
-          // Cancel alarms for removed meds & reschedule active meds.
-          final remoteIds = _medications.map((m) => m.id).toSet();
-          for (final oldMed in previousMeds) {
-            if (!remoteIds.contains(oldMed.id)) {
-              await _notifications.cancelForMedication(oldMed);
-            }
-          }
-          for (final med in _medications) {
-            if (med.isActive) {
-              await _notifications.rescheduleForMedication(med);
-            } else {
-              await _notifications.cancelForMedication(med);
-            }
+          // Reconcile AlarmManager strictly when any schedule changed so no
+          // stale/phantom alarm from an edited or deleted med can ever ring.
+          final nextSignature = _scheduleSignature(_medications);
+          if (nextSignature != previousSignature) {
+            await _notifications.reconcileAlarmsForMedications(_medications);
           }
           _syncState = SyncState.synced;
           notifyListeners();
@@ -261,10 +268,8 @@ class MedicationController extends ChangeNotifier {
 
   Future<void> signOut() async {
     _stopRealtimeSync();
-    // Cancel all local alarms belonging to the signing-out user.
-    for (final med in _medications) {
-      await _notifications.cancelForMedication(med);
-    }
+    // Cancel all local alarms (including any orphaned entries) on sign-out.
+    await _notifications.cancelAllScheduledAlarms();
     await _cloudSync.signOut();
 
     // Immediately wipe all in-memory and cached user data so nothing from the
@@ -330,11 +335,7 @@ class MedicationController extends ChangeNotifier {
     }
     await _repository.saveMedications(_medications);
     await _repository.saveDoseLogs(_doseLogs);
-    for (final med in _medications) {
-      if (med.isActive) {
-        await _notifications.rescheduleForMedication(med);
-      }
-    }
+    await _notifications.reconcileAlarmsForMedications(_medications);
     notifyListeners();
   }
 

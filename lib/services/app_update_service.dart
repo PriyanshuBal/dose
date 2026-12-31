@@ -7,16 +7,21 @@ class AppUpdateInfo {
     required this.latestVersion,
     required this.downloadUrl,
     this.releaseNotes = '',
+    this.mandatory = true,
   });
 
   final String latestVersion;
   final String downloadUrl;
   final String releaseNotes;
+  final bool mandatory;
 }
 
-/// Checks GitHub Releases (public, zero secrets) for a newer signed APK
-/// release so users get an in-app update prompt directly without hunting
-/// for a new download link.
+/// Checks for newer signed MedPulse releases using:
+/// 1. GitHub Pages CDN `version.json` (fast, zero API rate limits on mobile IPs)
+/// 2. GitHub Releases API (`releases/latest`) as automatic fallback
+///
+/// Updates are mandatory by default so every installed device is prompted
+/// until it installs the latest version.
 class AppUpdateService {
   AppUpdateService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -29,6 +34,8 @@ class AppUpdateService {
     defaultValue: 1,
   );
 
+  static const String _pagesVersionEndpoint =
+      'https://priyanshubal.github.io/medication-reminder-app/version.json';
   static const String _latestReleaseEndpoint =
       'https://api.github.com/repos/PriyanshuBal/medication-reminder-app/releases/latest';
   static const String _dismissedKey = 'dismissed_update_version_v1';
@@ -39,7 +46,8 @@ class AppUpdateService {
   /// Returns `true` if [latest] is strictly newer than [installed].
   static bool isNewerVersion(String latest, String installed) {
     List<int> parseParts(String raw) {
-      final clean = raw.trim().replaceFirst(RegExp(r'^[vV]'), '').split('+').first;
+      final clean =
+          raw.trim().replaceFirst(RegExp(r'^[vV]'), '').split('+').first;
       return clean
           .split('.')
           .map((p) => int.tryParse(p.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0)
@@ -58,14 +66,24 @@ class AppUpdateService {
     return false;
   }
 
-  Future<AppUpdateInfo?> checkForUpdate({bool ignoreDismissed = false}) async {
+  Future<AppUpdateInfo?> checkForUpdate({bool ignoreDismissed = true}) async {
+    // Primary source: CDN-hosted version.json (never hits GitHub 60/hr IP limit).
+    final fromPages = await _checkFromPagesManifest();
+    if (fromPages != null) {
+      if (!isNewerVersion(fromPages.latestVersion, currentVersion)) {
+        return null;
+      }
+      return fromPages;
+    }
+
+    // Fallback source: GitHub Releases latest API.
     try {
       final res = await _client
           .get(
             Uri.parse(_latestReleaseEndpoint),
             headers: const {'Accept': 'application/vnd.github+json'},
           )
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
 
       final decoded = jsonDecode(res.body) as Map<String, dynamic>;
@@ -102,6 +120,32 @@ class AppUpdateService {
         latestVersion: normalizedLatest,
         downloadUrl: finalUrl,
         releaseNotes: (decoded['body'] as String? ?? '').trim(),
+        mandatory: true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<AppUpdateInfo?> _checkFromPagesManifest() async {
+    try {
+      final cacheBust = DateTime.now().millisecondsSinceEpoch;
+      final res = await _client
+          .get(Uri.parse('$_pagesVersionEndpoint?t=$cacheBust'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode != 200) return null;
+
+      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+      final rawVer = (decoded['latestVersion'] as String? ?? '').trim();
+      final url = (decoded['downloadUrl'] as String? ?? '').trim();
+      if (rawVer.isEmpty || !url.startsWith('https://')) return null;
+
+      final normalizedLatest = rawVer.replaceFirst(RegExp(r'^[vV]'), '');
+      return AppUpdateInfo(
+        latestVersion: normalizedLatest,
+        downloadUrl: url,
+        releaseNotes: (decoded['releaseNotes'] as String? ?? '').trim(),
+        mandatory: decoded['mandatory'] as bool? ?? true,
       );
     } catch (_) {
       return null;

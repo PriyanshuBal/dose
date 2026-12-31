@@ -4,8 +4,9 @@ import '../services/app_update_service.dart';
 import '../services/telemetry_service.dart';
 import 'hud_components.dart';
 
-/// Clean, non-intrusive in-app update banner prompting users to download the
-/// latest signed MedPulse APK directly when a newer release tag is published.
+/// Mandatory, non-dismissible in-app update banner shown on every installed
+/// device running an older version. Re-checks on startup and whenever the app
+/// returns to the foreground so no device can miss a new release.
 class UpdateBanner extends StatefulWidget {
   const UpdateBanner({super.key, this.service});
 
@@ -15,22 +16,49 @@ class UpdateBanner extends StatefulWidget {
   State<UpdateBanner> createState() => _UpdateBannerState();
 }
 
-class _UpdateBannerState extends State<UpdateBanner> {
+class _UpdateBannerState extends State<UpdateBanner>
+    with WidgetsBindingObserver {
   late final AppUpdateService _service;
   AppUpdateInfo? _update;
+  bool _checking = false;
+  bool _loggedShown = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _service = widget.service ?? AppUpdateService();
     _check();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _check();
+    }
+  }
+
   Future<void> _check() async {
-    final info = await _service.checkForUpdate();
-    if (!mounted || info == null) return;
-    setState(() => _update = info);
-    await TelemetryService.instance.logEvent('update_banner_shown');
+    if (_checking) return;
+    _checking = true;
+    try {
+      final info = await _service.checkForUpdate(ignoreDismissed: true);
+      if (!mounted) return;
+      if (info == null) return;
+      setState(() => _update = info);
+      if (!_loggedShown) {
+        _loggedShown = true;
+        await TelemetryService.instance.logEvent('update_banner_shown');
+      }
+    } finally {
+      _checking = false;
+    }
   }
 
   Future<void> _download(AppUpdateInfo info) async {
@@ -62,14 +90,14 @@ class _UpdateBannerState extends State<UpdateBanner> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Update available (v${info.latestVersion})',
+                    'Update required (v${info.latestVersion})',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Install the latest MedPulse release directly.',
+                    'Tap Update to install the latest version.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -81,18 +109,10 @@ class _UpdateBannerState extends State<UpdateBanner> {
             FilledButton(
               onPressed: () => _download(info),
               style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                minimumSize: const Size(0, 38),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
               ),
               child: const Text('Update'),
-            ),
-            IconButton(
-              tooltip: 'Dismiss',
-              onPressed: () async {
-                await _service.dismissVersion(info.latestVersion);
-                if (mounted) setState(() => _update = null);
-              },
-              icon: const Icon(Icons.close_rounded, size: 18),
             ),
           ],
         ),
