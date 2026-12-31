@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MedPulse for Clinics, Pharmacies &amp; Investors</title>
-<meta name="description" content="Partner with MedPulse to help patients stay on track with daily medications using trackable partner codes, QR pamphlets, and privacy-first care." />
+<title>Dose for Clinics, Pharmacies &amp; Investors</title>
+<meta name="description" content="Partner with Dose to help patients stay on track with daily medications using trackable partner codes, QR pamphlets, and privacy-first care." />
 <meta name="theme-color" content="#05080f" />
 <link rel="stylesheet" href="styles.css" />
 </head>
@@ -16,7 +16,7 @@
   <nav class="nav">
     <a href="index.html" class="brand">
       <span class="brand-badge">M+</span>
-      <span data-cfg="appName">MedPulse</span>
+      <span data-cfg="appName">Dose</span>
     </a>
     <div class="nav-links">
       <a href="#problem">The Problem</a>
@@ -34,7 +34,7 @@
     <div class="eyebrow"><span class="pulse-dot"></span>Clinics &bull; Pharmacies &bull; Investors</div>
     <h1><span class="grad">Support patients between visits.</span></h1>
     <p class="lead">
-      MedPulse helps clinics and pharmacies give patients a calm, private medication reminder app — with simple QR onboarding and zero personal health data shared back to partners.
+      Dose helps clinics and pharmacies give patients a calm, private medication reminder app — with simple QR onboarding and zero personal health data shared back to partners.
     </p>
     <div class="cta-row">
       <a href="#pilot" class="btn btn-primary">Join a Pilot</a>
@@ -73,7 +73,7 @@
     <div class="sec-head reveal">
       <div class="eyebrow">Partner Onboarding</div>
       <h2>Simple QR pamphlets and trackable partner codes.</h2>
-      <p>Every participating clinic or pharmacy shares MedPulse through a dedicated referral link — no complex IT integration required.</p>
+      <p>Every participating clinic or pharmacy shares Dose through a dedicated referral link — no complex IT integration required.</p>
     </div>
     <div class="grid-3">
       <div class="card reveal">
@@ -90,7 +90,7 @@
         <span class="status-badge status-planned">Planned</span>
         <span class="kicker amber">Step 3</span>
         <h3>Referral Counting Dashboard</h3>
-        <p>Patients can optionally enter the same code inside MedPulse today (<code>partner_code</code> is logged with no personal or health data). Automated download-page referral counting and a partner reporting dashboard are planned.</p>
+        <p>Patients can optionally enter the same code inside Dose today (<code>partner_code</code> is logged with no personal or health data). Automated download-page referral counting and a partner reporting dashboard are planned.</p>
       </div>
     </div>
   </section>
@@ -100,7 +100,7 @@
     <div class="sec-head reveal">
       <div class="eyebrow">Product &amp; Business Stages</div>
       <h2>Clear, phased rollout built on real patient value.</h2>
-      <p>Today, MedPulse focuses on delivering a dependable free Android app before expanding into paid family and partner offerings.</p>
+      <p>Today, Dose focuses on delivering a dependable free Android app before expanding into paid family and partner offerings.</p>
     </div>
     <div class="grid-3">
       <div class="card highlight reveal">
@@ -129,7 +129,7 @@
     <div class="cta-banner reveal">
       <div>
         <div class="eyebrow" style="margin-bottom:14px;">Pilot Invitation</div>
-        <h2>Interested in piloting MedPulse?</h2>
+        <h2>Interested in piloting Dose?</h2>
         <p>We are inviting independent clinics, pharmacies, and early investors to explore a small, focused pilot. Reach out to request a partner code, QR pamphlet template, or product walkthrough.</p>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;">
@@ -155,7 +155,7 @@
 
 <footer>
   <div class="footer-inner">
-    <div><strong data-cfg="appName">MedPulse</strong> &bull; Calm, trusted medication care for patients &amp; families.</div>
+    <div><strong data-cfg="appName">Dose</strong> &bull; Calm, trusted medication care for patients &amp; families.</div>
     <div class="footer-links">
       <a href="index.html">Home</a>
       <a href="#onboarding">Onboarding</a>
@@ -182,7 +182,7 @@
   }
 
   let activeApkUrl = cfg.directApkUrl || '';
-  let activeApkName = cfg.apkFileName || 'MedPulse.apk';
+  let activeApkName = cfg.apkFileName || 'Dose.apk';
 
   async function resolveLatestApk() {
     if (!cfg.latestReleaseApi) return;
@@ -201,7 +201,7 @@
       if (asset) {
         activeApkUrl = asset.browser_download_url;
         const ver = (data.tag_name || cfg.version || 'latest').replace(/[^a-zA-Z0-9._-]/g, '');
-        activeApkName = `MedPulse-${ver}.apk`;
+        activeApkName = `Dose-${ver}.apk`;
       }
     } catch (_) {
       // Fall back to configured directApkUrl
