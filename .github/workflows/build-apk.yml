@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
   id-token: write
+  actions: write
 
 jobs:
   build-and-release:
@@ -156,9 +157,47 @@ jobs:
           firebase crashlytics:symbols:upload --app="$FIREBASE_APP_ID" build/app/outputs/mapping/release/mapping.txt || true
 
       - name: Publish signed APK to GitHub Release (public download on v* tag)
+        id: gh-release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: Dose ${{ github.ref_name }}
           generate_release_notes: true
           files: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Auto-update site/version.json & deploy Pages (after APK is live)
+        if: startsWith(github.ref, 'refs/tags/v') && steps.gh-release.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ steps.version.outputs.APP_VERSION }}
+          TAG_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          APK_URL="https://github.com/${REPO}/releases/download/${TAG_NAME}/app-release.apk"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+
+          cat > site/version.json <<EOF
+          {
+            "latestVersion": "${APP_VERSION}",
+            "downloadUrl": "${APK_URL}",
+            "mandatory": true,
+            "releaseNotes": "Dose ${TAG_NAME} is now available. Tap Update to install."
+          }
+          EOF
+
+          sed -i -E "s|version: \"v[0-9.]+\"|version: \"${TAG_NAME}\"|g" site/config.js
+          sed -i -E "s|https://github.com/${REPO}/releases/download/v[0-9.]+/app-release.apk|${APK_URL}|g" site/config.js
+          sed -i -E "s|apkFileName: \"Dose-v[0-9.]+\.apk\"|apkFileName: \"Dose-${TAG_NAME}.apk\"|g" site/config.js
+
+          git add site/version.json site/config.js
+          if git diff --cached --quiet; then
+            echo "site/version.json already up to date."
+          else
+            git commit -m "chore(site): auto-publish ${TAG_NAME} update manifest [skip ci]"
+            git push origin main
+          fi
+
+          gh workflow run deploy-pages.yml --repo "${REPO}" --ref main
