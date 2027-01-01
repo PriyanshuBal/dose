@@ -258,6 +258,18 @@ service cloud.firestore {
          getAfter(grantPath).data.caregiver_id == request.auth.uid);
     }
 
+    // Verifies that an invite_lookups/{tokenHash} document exists, matches
+    // owner_id and scope, and is not expired (when expires_at is a timestamp).
+    // Call only after verifying tokenHash is a valid 64-char SHA-256 hex string.
+    function hasValidInviteLookup(tokenHash, ownerId, scope) {
+      let lookupPath = /databases/$(database)/documents/invite_lookups/$(tokenHash);
+      return exists(lookupPath) &&
+        get(lookupPath).data.owner_id == ownerId &&
+        get(lookupPath).data.scope == scope &&
+        (!(get(lookupPath).data.expires_at is timestamp) ||
+         get(lookupPath).data.expires_at > request.time);
+    }
+
     // Verifies an active, non-expired caregiver grant with the required scope
     // using the deterministic grant document ID `{ownerUid}_{caregiverUid}`.
     // Note: Firestore rules cannot perform collection queries inside rules;
@@ -731,8 +743,8 @@ service cloud.firestore {
            (!('accepted_at' in request.resource.data) || request.resource.data.accepted_at == null) &&
            (!('revoked_at' in request.resource.data) || request.resource.data.revoked_at == null)) ||
           // Accepting caregiver creating the deterministic active grant doc `{ownerId}_{caregiverId}`.
-          // Note: For full production hardening, require a Cloud Function or mandatory
-          // invite_token_hash check against `invite_lookups/{tokenHash}` before accepting.
+          // Requires a non-null valid SHA-256 invite_token_hash that exists in
+          // `invite_lookups/{tokenHash}`, matches owner_id and scope, and is not expired.
           (request.resource.data.owner_id != request.auth.uid &&
            grantId == request.resource.data.owner_id + '_' + request.auth.uid &&
            request.resource.data.caregiver_id == request.auth.uid &&
@@ -743,12 +755,14 @@ service cloud.firestore {
             request.resource.data.expires_at == null ||
             !(request.resource.data.expires_at is timestamp) ||
             request.resource.data.expires_at > request.time) &&
-           (!('invite_token_hash' in request.resource.data) ||
-            request.resource.data.invite_token_hash == null ||
-            (isValidSha256Hex(request.resource.data.invite_token_hash) &&
-             exists(/databases/$(database)/documents/invite_lookups/$(request.resource.data.invite_token_hash)) &&
-             get(/databases/$(database)/documents/invite_lookups/$(request.resource.data.invite_token_hash)).data.owner_id == request.resource.data.owner_id &&
-             get(/databases/$(database)/documents/invite_lookups/$(request.resource.data.invite_token_hash)).data.scope == request.resource.data.scope)))
+           'invite_token_hash' in request.resource.data &&
+           request.resource.data.invite_token_hash != null &&
+           isValidSha256Hex(request.resource.data.invite_token_hash) &&
+           hasValidInviteLookup(
+             request.resource.data.invite_token_hash,
+             request.resource.data.owner_id,
+             request.resource.data.scope
+           ))
         );
 
       allow update: if isAuthenticated() &&
@@ -807,8 +821,7 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isAuthenticated() &&
         isValidSha256Hex(tokenHash) &&
-        (resource.data.owner_id == request.auth.uid ||
-         resource.data.owner_id != request.auth.uid);
+        resource.data.owner_id == request.auth.uid;
     }
 
     // Strictly immutable append-only consent audit trail

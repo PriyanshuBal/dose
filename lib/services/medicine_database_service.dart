@@ -184,7 +184,7 @@ class MedicineDatabaseService {
           barcode: originalBarcode,
         );
       } catch (e) {
-        debugPrint('OpenFDA NDC lookup error: $e');
+        debugPrint('OpenFDA NDC lookup failed.');
       }
     }
     return null;
@@ -220,7 +220,7 @@ class MedicineDatabaseService {
         source: 'OpenFoodFacts',
       );
     } catch (e) {
-      debugPrint('OpenFoodFacts lookup error: $e');
+      debugPrint('OpenFoodFacts lookup failed.');
       return null;
     }
   }
@@ -370,7 +370,7 @@ class MedicineDatabaseService {
       }
       return out;
     } catch (e) {
-      debugPrint('RxTerms search error: $e');
+      debugPrint('RxTerms search failed.');
       return const [];
     }
   }
@@ -413,7 +413,7 @@ class MedicineDatabaseService {
       }
       return out;
     } catch (e) {
-      debugPrint('RxNorm search error: $e');
+      debugPrint('RxNorm search failed.');
       return const [];
     }
   }
@@ -442,7 +442,7 @@ class MedicineDatabaseService {
           )
           .toList();
     } catch (e) {
-      debugPrint('OpenFDA name search error: $e');
+      debugPrint('OpenFDA name search failed.');
       return const [];
     }
   }

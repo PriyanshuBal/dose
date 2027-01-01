@@ -461,7 +461,6 @@ class FirebaseSyncAdapter implements CloudSyncAdapter {
     )?.toUtc();
     final nowUtc = DateTime.now().toUtc();
     if (expiresAt != null && nowUtc.isAfter(expiresAt)) {
-      await lookupRef.delete();
       throw const ShareAuthorizationException(
         'This invite code has expired (72-hour limit).',
       );
@@ -481,13 +480,12 @@ class FirebaseSyncAdapter implements CloudSyncAdapter {
       createdAt: nowUtc,
       acceptedAt: nowUtc,
       expiresAt: null,
-      inviteTokenHash: null,
+      inviteTokenHash: tokenHash,
       includeMedNameInAlerts: false,
     );
 
     final batch = _firestore.batch();
     batch.set(activeGrantRef, activeGrant.toJson());
-    batch.delete(lookupRef);
     await batch.commit();
     return activeGrant;
   }
