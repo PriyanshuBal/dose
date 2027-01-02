@@ -201,3 +201,63 @@ jobs:
           fi
 
           gh workflow run deploy-pages.yml --repo "${REPO}" --ref main
+
+      - name: Send quiet FCM app update push (if FIREBASE_SERVICE_ACCOUNT_JSON secret is set)
+        if: startsWith(github.ref, 'refs/tags/v') && steps.gh-release.outcome == 'success'
+        env:
+          FIREBASE_SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          APP_VERSION: ${{ steps.version.outputs.APP_VERSION }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -z "$FIREBASE_SA_JSON" ]; then
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON not configured; skipping FCM update push."
+            exit 0
+          fi
+          SA_FILE="$RUNNER_TEMP/fcm-sa.json"
+          printf '%s' "$FIREBASE_SA_JSON" > "$SA_FILE"
+          pip install -q google-auth requests
+          python3 - "$SA_FILE" "$APP_VERSION" "$TAG_NAME" <<'PY'
+          import sys, json, requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+
+          sa_path, app_version, tag_name = sys.argv[1], sys.argv[2], sys.argv[3]
+          with open(sa_path, "r", encoding="utf-8") as f:
+              project_id = json.load(f)["project_id"]
+
+          creds = service_account.Credentials.from_service_account_file(
+              sa_path,
+              scopes=["https://www.googleapis.com/auth/firebase.messaging"],
+          )
+          creds.refresh(Request())
+
+          url = f"https://fcm.googleapis.com/v1/projects/{project_id}/messages:send"
+          payload = {
+              "message": {
+                  "topic": "dose_updates",
+                  "notification": {
+                      "title": "Dose Update Available",
+                      "body": f"Dose {tag_name} is ready. Tap to update.",
+                  },
+                  "data": {
+                      "type": "app_update",
+                      "version": app_version,
+                  },
+                  "android": {
+                      "priority": "NORMAL",
+                      "notification": {
+                          "channel_id": "dose_updates_channel",
+                      },
+                  },
+              }
+          }
+          resp = requests.post(
+              url,
+              headers={"Authorization": f"Bearer {creds.token}"},
+              json=payload,
+              timeout=15,
+          )
+          print(f"FCM response: {resp.status_code}")
+          resp.raise_for_status()
+          PY
+          rm -f "$SA_FILE"

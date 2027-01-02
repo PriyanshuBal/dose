@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/app_update_service.dart';
 import '../services/telemetry_service.dart';
+import '../services/update_push_service.dart';
 import 'hud_components.dart';
 
 /// Mandatory, non-dismissible in-app update banner shown on every installed
@@ -28,11 +29,15 @@ class _UpdateBannerState extends State<UpdateBanner>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _service = widget.service ?? AppUpdateService();
+    UpdatePushService.instance.onUpdateCheckRequested = _check;
     _check();
   }
 
   @override
   void dispose() {
+    if (UpdatePushService.instance.onUpdateCheckRequested == _check) {
+      UpdatePushService.instance.onUpdateCheckRequested = null;
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

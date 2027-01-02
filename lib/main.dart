@@ -6,6 +6,7 @@ import 'screens/home_shell.dart';
 import 'services/firebase_sync_adapter.dart';
 import 'services/sync_coordinator.dart';
 import 'services/telemetry_service.dart';
+import 'services/update_push_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/hud_components.dart';
 import 'widgets/theme_ink_reveal.dart';
@@ -14,6 +15,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final cloudSync = await FirebaseSyncAdapter.tryInitialize();
   await TelemetryService.instance.initialize(
+    firebaseConfigured: cloudSync.isConfigured,
+  );
+  await UpdatePushService.instance.initialize(
     firebaseConfigured: cloudSync.isConfigured,
   );
   runApp(MedicationReminderApp(cloudSyncAdapter: cloudSync));
