@@ -39,6 +39,18 @@ class NotificationService {
   /// Invoked when the user taps the **SNOOZE 10M** action button on an alarm.
   ValueChanged<String>? onAlarmSnoozeAction;
 
+  /// Payload captured when the app is cold-launched from an alarm notification
+  /// or full-screen intent while previously terminated.
+  String? _pendingLaunchPayload;
+
+  /// Returns and clears any cold-start alarm payload so `HomeShell` can open
+  /// `AlarmRingScreen` instead of dropping the user onto the normal home screen.
+  String? consumePendingLaunchPayload() {
+    final value = _pendingLaunchPayload;
+    _pendingLaunchPayload = null;
+    return value;
+  }
+
   /// Fresh channel ID so Android 8+ creates a clean full-screen alarm-stream
   /// channel with DND bypass, loud audio usage, and insistent looping sound.
   static const String _channelId = 'med_alarms_v4_channel';
@@ -211,6 +223,23 @@ class NotificationService {
       );
       await _ensureAlarmChannel();
       await _requestNativePermissions();
+      // Capture cold-start alarm launch payload (e.g. full-screen intent when killed).
+      if (!kIsWeb) {
+        final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+        if (launchDetails?.didNotificationLaunchApp == true) {
+          final response = launchDetails?.notificationResponse;
+          if (response != null &&
+              response.payload != null &&
+              response.payload!.isNotEmpty) {
+            if (response.actionId == actionTakenId ||
+                response.actionId == actionSnoozeId) {
+              _handleNotificationResponse(response);
+            } else {
+              _pendingLaunchPayload = response.payload;
+            }
+          }
+        }
+      }
       _initialized = result ?? true;
     } catch (e) {
       debugPrint('NotificationService init skipped: $e');
@@ -554,8 +583,11 @@ class NotificationService {
       final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       final canExact = await androidPlugin?.canScheduleExactNotifications();
+      // `alarmClock` uses Android's AlarmManager.setAlarmClock() — the same
+      // Doze-exempt OS API used by the built-in Clock app — preventing random
+      // missed or delayed medication alarms during deep sleep.
       return (canExact ?? false)
-          ? AndroidScheduleMode.exactAllowWhileIdle
+          ? AndroidScheduleMode.alarmClock
           : AndroidScheduleMode.inexactAllowWhileIdle;
     } catch (_) {
       return AndroidScheduleMode.inexactAllowWhileIdle;

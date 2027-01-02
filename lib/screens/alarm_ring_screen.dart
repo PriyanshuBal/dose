@@ -1,10 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/medication.dart';
 import '../theme/app_theme.dart';
 
 /// Full-screen alarm ringing screen with exactly two prominent options:
 /// **TAKEN** and **SNOOZE**.
-class AlarmRingScreen extends StatelessWidget {
+///
+/// Enables Android `showWhenLocked` / `turnScreenOn` ONLY while this screen is
+/// actively displayed, and immediately restores normal lock-screen security on
+/// close so the main Dose app never opens onto the lock screen.
+class AlarmRingScreen extends StatefulWidget {
   const AlarmRingScreen({
     super.key,
     required this.medication,
@@ -17,7 +23,49 @@ class AlarmRingScreen extends StatelessWidget {
   final VoidCallback onSnooze;
 
   @override
+  State<AlarmRingScreen> createState() => _AlarmRingScreenState();
+}
+
+class _AlarmRingScreenState extends State<AlarmRingScreen> {
+  static const MethodChannel _lockChannel = MethodChannel(
+    'com.medreminder.medication_reminder_app/window_lock',
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _setLockScreenVisibility(true);
+  }
+
+  @override
+  void dispose() {
+    _setLockScreenVisibility(false);
+    super.dispose();
+  }
+
+  Future<void> _setLockScreenVisibility(bool enabled) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _lockChannel.invokeMethod<void>(
+        'setShowOverLockScreen',
+        {'enabled': enabled},
+      );
+    } catch (_) {
+      // Safe fallback in widget tests or non-Android hosts.
+    }
+  }
+
+  void _finish(VoidCallback action) {
+    _setLockScreenVisibility(false);
+    action();
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final medication = widget.medication;
     final mealLabel = medication.mealRelation.label;
 
     return PopScope(
@@ -134,10 +182,7 @@ class AlarmRingScreen extends StatelessWidget {
                       SizedBox(
                         height: 60,
                         child: FilledButton.icon(
-                          onPressed: () {
-                            onTaken();
-                            Navigator.of(context).pop();
-                          },
+                          onPressed: () => _finish(widget.onTaken),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppTheme.statusTaken,
                             foregroundColor: const Color(0xFF04140A),
@@ -160,10 +205,7 @@ class AlarmRingScreen extends StatelessWidget {
                       SizedBox(
                         height: 58,
                         child: OutlinedButton.icon(
-                          onPressed: () {
-                            onSnooze();
-                            Navigator.of(context).pop();
-                          },
+                          onPressed: () => _finish(widget.onSnooze),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppTheme.statusSnoozed,
                             side: const BorderSide(

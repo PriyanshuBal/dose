@@ -30,6 +30,12 @@ class _HomeShellState extends State<HomeShell> {
     NotificationService.instance.onNotificationTap = _handleNotificationTap;
     NotificationService.instance.onAlarmTakeAction = _handleAlarmTakeAction;
     NotificationService.instance.onAlarmSnoozeAction = _handleAlarmSnoozeAction;
+    final launchPayload = NotificationService.instance.consumePendingLaunchPayload();
+    if (launchPayload != null && launchPayload.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleNotificationTap(launchPayload);
+      });
+    }
   }
 
   @override
