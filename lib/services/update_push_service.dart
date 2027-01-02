@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Top-level background handler required by `firebase_messaging`.
@@ -132,6 +133,9 @@ class UpdatePushService {
           playSound: true,
           enableVibration: false,
           autoCancel: true,
+          color: Color(0xFF4F6BFF),
+          icon: '@mipmap/ic_launcher',
+          largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
         ),
       );
       await _localNotifications.show(

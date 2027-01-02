@@ -238,6 +238,7 @@ jobs:
                   "notification": {
                       "title": "Dose Update Available",
                       "body": f"Dose {tag_name} is ready. Tap to update.",
+                      "image": "https://priyanshubal.github.io/dose/dose-icon.png",
                   },
                   "data": {
                       "type": "app_update",
@@ -247,6 +248,9 @@ jobs:
                       "priority": "NORMAL",
                       "notification": {
                           "channel_id": "dose_updates_channel",
+                          "color": "#4F6BFF",
+                          "image": "https://priyanshubal.github.io/dose/dose-icon.png",
+                          "default_sound": True,
                       },
                   },
               }
