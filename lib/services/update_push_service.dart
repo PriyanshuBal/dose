@@ -134,7 +134,7 @@ class UpdatePushService {
           enableVibration: false,
           autoCancel: true,
           color: Color(0xFF4F6BFF),
-          icon: '@mipmap/ic_launcher',
+          icon: 'ic_stat_dose',
           largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
         ),
       );

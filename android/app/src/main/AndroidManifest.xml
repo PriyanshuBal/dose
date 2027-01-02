@@ -54,10 +54,13 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Default FCM channel & brand color for quiet background app-update alerts -->
+        <!-- Default FCM channel, monochrome capsule icon & brand color for app-update alerts -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="dose_updates_channel" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_dose" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/notification_accent" />

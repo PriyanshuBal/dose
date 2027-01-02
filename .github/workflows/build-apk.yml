@@ -248,6 +248,7 @@ jobs:
                       "priority": "NORMAL",
                       "notification": {
                           "channel_id": "dose_updates_channel",
+                          "icon": "ic_stat_dose",
                           "color": "#4F6BFF",
                           "image": "https://priyanshubal.github.io/dose/dose-icon.png",
                           "default_sound": True,
