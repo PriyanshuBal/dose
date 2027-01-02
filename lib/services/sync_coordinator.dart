@@ -34,6 +34,18 @@ abstract class CloudSyncAdapter {
     required String password,
   });
 
+  /// Sends a passwordless one-time sign-in link to [email].
+  Future<void> sendSignInLinkToEmail({required String email});
+
+  /// Returns whether [link] is a valid Firebase email sign-in link.
+  bool isSignInWithEmailLink(String link);
+
+  /// Completes passwordless sign-in with [email] and the one-time [emailLink].
+  Future<void> signInWithEmailLink({
+    required String email,
+    required String emailLink,
+  });
+
   /// Signs in or links an account using Google Sign-In.
   Future<void> signInWithGoogle();
 
@@ -130,6 +142,24 @@ class UnconfiguredCloudSyncAdapter implements CloudSyncAdapter {
   }) =>
       throw StateError(
         'Firebase Auth is not yet connected. Add google-services.json to create an account.',
+      );
+
+  @override
+  Future<void> sendSignInLinkToEmail({required String email}) =>
+      throw StateError(
+        'Firebase Auth is not yet connected. Add google-services.json to send sign-in links.',
+      );
+
+  @override
+  bool isSignInWithEmailLink(String link) => false;
+
+  @override
+  Future<void> signInWithEmailLink({
+    required String email,
+    required String emailLink,
+  }) =>
+      throw StateError(
+        'Firebase Auth is not yet connected. Add google-services.json to sign in.',
       );
 
   @override

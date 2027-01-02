@@ -10,6 +10,7 @@ import '../models/schedule.dart';
 import '../models/share_grant.dart';
 import '../repositories/local_medication_repository.dart';
 import '../repositories/medication_repository.dart';
+import '../services/email_link_auth_service.dart';
 import '../services/notification_service.dart';
 import '../services/pdf_export_service.dart';
 import '../services/schedule_engine.dart';
@@ -264,6 +265,56 @@ class MedicationController extends ChangeNotifier {
       _syncState = SyncState.synced;
       _startRealtimeSync();
       // Initial snapshot push runs asynchronously for instant post-signup entry.
+      unawaited(
+        syncNow().catchError((Object e) {
+          _lastSyncError = e.toString();
+        }),
+      );
+    } catch (e) {
+      _syncState = SyncState.error;
+      _lastSyncError = e.toString();
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> sendEmailSignInLink({required String email}) async {
+    final normalized = email.trim().toLowerCase();
+    if (!EmailLinkAuthService.isValidEmail(normalized)) {
+      throw StateError('Enter a valid email address.');
+    }
+    final remaining =
+        await EmailLinkAuthService.instance.remainingCooldownSeconds();
+    if (remaining > 0) {
+      throw StateError('Please wait ${remaining}s before requesting a new link.');
+    }
+    await _cloudSync.sendSignInLinkToEmail(email: normalized);
+    await EmailLinkAuthService.instance.recordLinkSent(email: normalized);
+  }
+
+  bool isSignInWithEmailLink(String link) =>
+      _cloudSync.isSignInWithEmailLink(link);
+
+  Future<void> signInWithEmailLink({
+    required String email,
+    required String emailLink,
+  }) async {
+    _syncState = SyncState.syncing;
+    _lastSyncError = null;
+    notifyListeners();
+    try {
+      await _cloudSync.signInWithEmailLink(
+        email: email.trim().toLowerCase(),
+        emailLink: emailLink,
+      );
+      await EmailLinkAuthService.instance.clearPendingLink();
+      _hasChosenGuest = false;
+      await _repository.setChosenGuest(false);
+      await pullFromCloud(merge: true);
+      _syncState = SyncState.synced;
+      _startRealtimeSync();
+      // Push any local-only records asynchronously for instant post-login entry.
       unawaited(
         syncNow().catchError((Object e) {
           _lastSyncError = e.toString();

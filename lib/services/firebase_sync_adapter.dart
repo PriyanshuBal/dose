@@ -7,6 +7,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../models/dose_log.dart';
 import '../models/medication.dart';
 import '../models/share_grant.dart';
+import 'email_link_auth_service.dart';
 import 'sharing_service.dart';
 import 'sync_coordinator.dart';
 
@@ -97,6 +98,59 @@ class FirebaseSyncAdapter implements CloudSyncAdapter {
         password: password,
       );
     }
+  }
+
+  @override
+  Future<void> sendSignInLinkToEmail({required String email}) async {
+    final trimmed = email.trim().toLowerCase();
+    final actionCodeSettings = ActionCodeSettings(
+      url: EmailLinkAuthService.actionUrl,
+      handleCodeInApp: true,
+      androidPackageName: EmailLinkAuthService.androidPackageName,
+      androidInstallApp: true,
+      androidMinimumVersion: '1',
+    );
+    await _auth.sendSignInLinkToEmail(
+      email: trimmed,
+      actionCodeSettings: actionCodeSettings,
+    );
+  }
+
+  @override
+  bool isSignInWithEmailLink(String link) {
+    if (!EmailLinkAuthService.isValidAuthActionLink(link)) return false;
+    return _auth.isSignInWithEmailLink(link);
+  }
+
+  @override
+  Future<void> signInWithEmailLink({
+    required String email,
+    required String emailLink,
+  }) async {
+    if (!isSignInWithEmailLink(emailLink)) {
+      throw StateError(
+        'This sign-in link is invalid or has expired. Please request a new link.',
+      );
+    }
+
+    final trimmed = email.trim().toLowerCase();
+    final credential = EmailAuthProvider.credentialWithLink(
+      email: trimmed,
+      emailLink: emailLink,
+    );
+    final current = _auth.currentUser;
+    if (current != null && current.isAnonymous) {
+      try {
+        await current.linkWithCredential(credential);
+        return;
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'credential-already-in-use' &&
+            e.code != 'email-already-in-use') {
+          rethrow;
+        }
+      }
+    }
+    await _auth.signInWithCredential(credential);
   }
 
   static const String _webClientId =

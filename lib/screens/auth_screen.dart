@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../layout/adaptive_layout.dart';
 import '../layout/breakpoints.dart';
 import '../providers/medication_controller.dart';
+import '../services/email_link_auth_service.dart';
 import '../services/telemetry_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/data_backup_sheet.dart';
@@ -27,11 +29,18 @@ class _AuthScreenState extends State<AuthScreen>
   final _passwordController = TextEditingController();
   late final AnimationController _ambientController;
 
+  bool _useEmailLink = true;
   bool _isCreateMode = true;
   bool _obscurePassword = true;
   bool _busy = false;
   bool _googleBusy = false;
+  bool _linkSent = false;
+  int _cooldownSeconds = 0;
+  String? _sentToEmail;
+  String? _pendingIncomingLink;
   String? _errorMessage;
+  Timer? _cooldownTimer;
+  StreamSubscription<String>? _linkSub;
 
   @override
   void initState() {
@@ -43,10 +52,154 @@ class _AuthScreenState extends State<AuthScreen>
     if (widget.isLaunchGate) {
       TelemetryService.instance.logEvent('onboarding_auth_shown');
     }
+    _initEmailLinkState();
+  }
+
+  Future<void> _initEmailLinkState() async {
+    final pendingEmail = await EmailLinkAuthService.instance.loadPendingEmail();
+    final remaining =
+        await EmailLinkAuthService.instance.remainingCooldownSeconds();
+    if (mounted) {
+      setState(() {
+        if (pendingEmail != null && _emailController.text.isEmpty) {
+          _emailController.text = pendingEmail;
+        }
+        if (pendingEmail != null && remaining > 0) {
+          _linkSent = true;
+          _sentToEmail = pendingEmail;
+        }
+        _cooldownSeconds = remaining;
+      });
+      if (remaining > 0) _startCooldownTimer();
+    }
+
+    _linkSub = EmailLinkAuthService.instance.incomingLinks.listen(
+      _handleIncomingEmailLink,
+    );
+    final initialLink =
+        await EmailLinkAuthService.instance.initializeAndConsumeInitialLink();
+    if (initialLink != null && mounted) {
+      await _handleIncomingEmailLink(initialLink);
+    }
+  }
+
+  void _startCooldownTimer() {
+    _cooldownTimer?.cancel();
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownSeconds <= 1) {
+        timer.cancel();
+        setState(() => _cooldownSeconds = 0);
+      } else {
+        setState(() => _cooldownSeconds -= 1);
+      }
+    });
+  }
+
+  Future<void> _handleIncomingEmailLink(String link) async {
+    final controller = context.read<MedicationController>();
+    if (!controller.isSignInWithEmailLink(link)) return;
+
+    final savedEmail = await EmailLinkAuthService.instance.loadPendingEmail();
+    if (savedEmail == null || savedEmail.isEmpty) {
+      // Anti-session-fixation guard: require explicit email entry when opened
+      // on a device that did not initiate the request.
+      if (!mounted) return;
+      setState(() {
+        _useEmailLink = true;
+        _pendingIncomingLink = link;
+        _errorMessage = null;
+      });
+      return;
+    }
+
+    await _completeEmailLinkSignIn(email: savedEmail, link: link);
+  }
+
+  Future<void> _completeEmailLinkSignIn({
+    required String email,
+    required String link,
+  }) async {
+    final controller = context.read<MedicationController>();
+    setState(() {
+      _busy = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await controller.signInWithEmailLink(email: email, emailLink: link);
+      await TelemetryService.instance.logEvent(
+        'auth_signed_in',
+        method: 'email_link',
+      );
+      if (!mounted) return;
+      setState(() {
+        _pendingIncomingLink = null;
+        _linkSent = false;
+      });
+      if (!widget.isLaunchGate) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Signed in & synced.')),
+        );
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _pendingIncomingLink = null;
+          _errorMessage = _cleanError(e);
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _submitEmailLink() async {
+    if (!_formKey.currentState!.validate()) return;
+    HapticFeedback.selectionClick();
+    final email = _emailController.text.trim().toLowerCase();
+
+    // If user is confirming a link opened on a different device, complete now.
+    if (_pendingIncomingLink != null) {
+      await _completeEmailLinkSignIn(
+        email: email,
+        link: _pendingIncomingLink!,
+      );
+      return;
+    }
+
+    final controller = context.read<MedicationController>();
+    setState(() {
+      _busy = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await controller.sendEmailSignInLink(email: email);
+      if (!mounted) return;
+      setState(() {
+        _linkSent = true;
+        _sentToEmail = email;
+        _cooldownSeconds = EmailLinkAuthService.resendCooldown.inSeconds;
+      });
+      _startCooldownTimer();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = _cleanError(e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
+    _linkSub?.cancel();
     _ambientController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -196,6 +349,8 @@ class _AuthScreenState extends State<AuthScreen>
     ThemeData theme,
     Color accent,
   ) {
+    final isConfirmingLink = _pendingIncomingLink != null;
+
     return GlassHudCard(
       accentColor: accent,
       child: Form(
@@ -203,87 +358,196 @@ class _AuthScreenState extends State<AuthScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Center(child: Text('CREATE ACCOUNT')),
-                    selected: _isCreateMode,
-                    showCheckmark: false,
-                    onSelected: (_) {
-                      HapticFeedback.selectionClick();
-                      setState(() {
-                        _isCreateMode = true;
-                        _errorMessage = null;
-                      });
-                    },
+            if (!isConfirmingLink) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Center(child: Text('EMAIL LINK')),
+                      selected: _useEmailLink,
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _useEmailLink = true;
+                          _errorMessage = null;
+                        });
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Center(child: Text('SIGN IN')),
-                    selected: !_isCreateMode,
-                    showCheckmark: false,
-                    onSelected: (_) {
-                      HapticFeedback.selectionClick();
-                      setState(() {
-                        _isCreateMode = false;
-                        _errorMessage = null;
-                      });
-                    },
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Center(child: Text('PASSWORD')),
+                      selected: !_useEmailLink,
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _useEmailLink = false;
+                          _errorMessage = null;
+                        });
+                      },
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ] else ...[
+              Text(
+                'Confirm your email to finish signing in',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (!_useEmailLink && !isConfirmingLink) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _isCreateMode = true;
+                          _errorMessage = null;
+                        });
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: _isCreateMode
+                            ? accent
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                      child: Text(
+                        'Create account',
+                        style: TextStyle(
+                          fontWeight: _isCreateMode
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _isCreateMode = false;
+                          _errorMessage = null;
+                        });
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: !_isCreateMode
+                            ? accent
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                      child: Text(
+                        'Sign in',
+                        style: TextStyle(
+                          fontWeight: !_isCreateMode
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
             TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
-              textInputAction: TextInputAction.next,
+              textInputAction: _useEmailLink || isConfirmingLink
+                  ? TextInputAction.done
+                  : TextInputAction.next,
+              onFieldSubmitted: (_) {
+                if ((_useEmailLink || isConfirmingLink) &&
+                    !_busy &&
+                    controller.isCloudConfigured &&
+                    (_cooldownSeconds == 0 || isConfirmingLink)) {
+                  _submitEmailLink();
+                }
+              },
               decoration: const InputDecoration(
                 labelText: 'Email address',
                 prefixIcon: Icon(Icons.alternate_email_rounded),
               ),
               validator: (v) {
-                if (v == null || !v.trim().contains('@')) {
+                if (v == null || !EmailLinkAuthService.isValidEmail(v)) {
                   return 'Enter a valid email address';
                 }
                 return null;
               },
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _passwordController,
-              obscureText: _obscurePassword,
-              autofillHints: const [AutofillHints.password],
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) {
-                if (!_busy && controller.isCloudConfigured) {
-                  _submitEmail();
-                }
-              },
-              decoration: InputDecoration(
-                labelText: 'Password',
-                prefixIcon: const Icon(Icons.lock_outline_rounded),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
+            if (!_useEmailLink && !isConfirmingLink) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) {
+                  if (!_busy && controller.isCloudConfigured) {
+                    _submitEmail();
+                  }
+                },
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
-                  onPressed: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
+                ),
+                validator: (v) {
+                  if (v == null || v.length < 6) {
+                    return 'Password must be at least 6 characters';
+                  }
+                  return null;
+                },
+              ),
+            ],
+            if (_useEmailLink && _linkSent && !isConfirmingLink) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2BD47D).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFF2BD47D).withValues(alpha: 0.36),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.mark_email_read_rounded,
+                      size: 18,
+                      color: Color(0xFF2BD47D),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Link sent to ${_sentToEmail ?? "your email"}. Tap it on this phone to sign in. Never forward this link.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              validator: (v) {
-                if (v == null || v.length < 6) {
-                  return 'Password must be at least 6 characters';
-                }
-                return null;
-              },
-            ),
+            ],
             if (_errorMessage != null) ...[
               const SizedBox(height: 12),
               Container(
@@ -304,30 +568,73 @@ class _AuthScreenState extends State<AuthScreen>
               ),
             ],
             const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: (_busy || !controller.isCloudConfigured)
-                  ? null
-                  : _submitEmail,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
+            if (_useEmailLink || isConfirmingLink) ...[
+              FilledButton.icon(
+                onPressed: (_busy ||
+                        !controller.isCloudConfigured ||
+                        (!isConfirmingLink && _cooldownSeconds > 0))
+                    ? null
+                    : _submitEmailLink,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                icon: (_busy && !_googleBusy)
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        isConfirmingLink
+                            ? Icons.verified_user_rounded
+                            : Icons.mail_outline_rounded,
+                        size: 18,
+                      ),
+                label: Text(
+                  isConfirmingLink
+                      ? 'CONFIRM & SIGN IN'
+                      : _cooldownSeconds > 0
+                          ? 'RESEND IN ${_cooldownSeconds}S'
+                          : (_linkSent ? 'RESEND LINK' : 'SEND SIGN-IN LINK'),
                 ),
               ),
-              icon: (_busy && !_googleBusy)
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(
-                      _isCreateMode
-                          ? Icons.person_add_alt_1_rounded
-                          : Icons.login_rounded,
-                      size: 18,
-                    ),
-              label: Text(_isCreateMode ? 'CREATE ACCOUNT' : 'SIGN IN'),
-            ),
+              if (isConfirmingLink) ...[
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: () =>
+                      setState(() => _pendingIncomingLink = null),
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ] else ...[
+              FilledButton.icon(
+                onPressed: (_busy || !controller.isCloudConfigured)
+                    ? null
+                    : _submitEmail,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                icon: (_busy && !_googleBusy)
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        _isCreateMode
+                            ? Icons.person_add_alt_1_rounded
+                            : Icons.login_rounded,
+                        size: 18,
+                      ),
+                label: Text(_isCreateMode ? 'CREATE ACCOUNT' : 'SIGN IN'),
+              ),
+            ],
           ],
         ),
       ),
