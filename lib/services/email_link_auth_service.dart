@@ -16,6 +16,11 @@ class EmailLinkAuthService {
       'medication-reminder-app-163a4.firebaseapp.com';
   static const String authPathPrefix = '/__/auth/action';
   static const String actionUrl = 'https://$authHost$authPathPrefix';
+
+  /// Distinct continue URL passed to Firebase `ActionCodeSettings.url`.
+  /// Using `/__/auth/action` itself causes Firebase's hosted handler to throw
+  /// "Continue URL is required for email sign-in!".
+  static const String continueUrl = 'https://$authHost/signin';
   static const String androidPackageName =
       'com.medreminder.medication_reminder_app';
   static const Duration resendCooldown = Duration(seconds: 60);

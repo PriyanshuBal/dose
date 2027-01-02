@@ -104,7 +104,7 @@ class FirebaseSyncAdapter implements CloudSyncAdapter {
   Future<void> sendSignInLinkToEmail({required String email}) async {
     final trimmed = email.trim().toLowerCase();
     final actionCodeSettings = ActionCodeSettings(
-      url: EmailLinkAuthService.actionUrl,
+      url: EmailLinkAuthService.continueUrl,
       handleCodeInApp: true,
       androidPackageName: EmailLinkAuthService.androidPackageName,
       androidInstallApp: true,

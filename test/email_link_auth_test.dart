@@ -4,6 +4,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('EmailLinkAuthService.isValidAuthActionLink', () {
+    test('uses distinct continueUrl (never self-referencing /__/auth/action)',
+        () {
+      expect(
+        EmailLinkAuthService.continueUrl,
+        isNot(equals(EmailLinkAuthService.actionUrl)),
+      );
+      final uri = Uri.parse(EmailLinkAuthService.continueUrl);
+      expect(uri.scheme, 'https');
+      expect(uri.host, EmailLinkAuthService.authHost);
+    });
+
     test('accepts valid HTTPS Firebase Auth action link with oobCode', () {
       const valid =
           'https://medication-reminder-app-163a4.firebaseapp.com/__/auth/action?mode=signIn&oobCode=abc123xyz&apiKey=test';
