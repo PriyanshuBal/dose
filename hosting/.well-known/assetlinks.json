@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.medreminder.medication_reminder_app",
+      "sha256_cert_fingerprints": [
+        "7B:41:FB:CC:53:7A:CD:64:B6:2E:55:03:32:1E:7C:DA:7B:42:F4:FB:FC:E3:F4:11:CD:D5:ED:E2:A0:49:B7:93"
+      ]
+    }
+  }
+]
