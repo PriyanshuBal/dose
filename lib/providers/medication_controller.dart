@@ -210,8 +210,14 @@ class MedicationController extends ChangeNotifier {
       _hasChosenGuest = false;
       await _repository.setChosenGuest(false);
       await pullFromCloud(merge: true);
-      await syncNow();
+      _syncState = SyncState.synced;
       _startRealtimeSync();
+      // Push any local-only records in the background so login enters immediately.
+      unawaited(
+        syncNow().catchError((Object e) {
+          _lastSyncError = e.toString();
+        }),
+      );
     } catch (e) {
       _syncState = SyncState.error;
       _lastSyncError = e.toString();
@@ -255,8 +261,14 @@ class MedicationController extends ChangeNotifier {
       await _cloudSync.linkEmailAccount(email: email, password: password);
       _hasChosenGuest = false;
       await _repository.setChosenGuest(false);
-      await syncNow();
+      _syncState = SyncState.synced;
       _startRealtimeSync();
+      // Initial snapshot push runs asynchronously for instant post-signup entry.
+      unawaited(
+        syncNow().catchError((Object e) {
+          _lastSyncError = e.toString();
+        }),
+      );
     } catch (e) {
       _syncState = SyncState.error;
       _lastSyncError = e.toString();

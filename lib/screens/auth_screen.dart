@@ -1,9 +1,10 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../layout/adaptive_layout.dart';
 import '../layout/breakpoints.dart';
 import '../providers/medication_controller.dart';
-import '../services/partner_attribution_service.dart';
 import '../services/telemetry_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/data_backup_sheet.dart';
@@ -19,56 +20,42 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthScreenState extends State<AuthScreen>
+    with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _partnerCodeController = TextEditingController();
+  late final AnimationController _ambientController;
 
   bool _isCreateMode = true;
   bool _obscurePassword = true;
   bool _busy = false;
+  bool _googleBusy = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
+    _ambientController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 7),
+    )..repeat();
     if (widget.isLaunchGate) {
       TelemetryService.instance.logEvent('onboarding_auth_shown');
     }
-    _loadSavedPartnerCode();
-  }
-
-  Future<void> _loadSavedPartnerCode() async {
-    final saved = await PartnerAttributionService.instance.loadPartnerCode();
-    if (mounted && saved != null && _partnerCodeController.text.isEmpty) {
-      _partnerCodeController.text = saved;
-    }
-  }
-
-  Future<String?> _persistPartnerCodeIfPresent() async {
-    final raw = _partnerCodeController.text.trim();
-    if (raw.isEmpty) return null;
-    final valid = await PartnerAttributionService.instance.savePartnerCode(raw);
-    if (valid != null) {
-      await TelemetryService.instance.logEvent(
-        'partner_code_attributed',
-        partnerCode: valid,
-      );
-    }
-    return valid;
   }
 
   @override
   void dispose() {
+    _ambientController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
-    _partnerCodeController.dispose();
     super.dispose();
   }
 
   Future<void> _submitEmail() async {
     if (!_formKey.currentState!.validate()) return;
+    HapticFeedback.selectionClick();
     final controller = context.read<MedicationController>();
     setState(() {
       _busy = true;
@@ -76,7 +63,6 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     try {
-      final partnerCode = await _persistPartnerCodeIfPresent();
       if (_isCreateMode) {
         await controller.createOrLinkAccount(
           email: _emailController.text.trim(),
@@ -91,19 +77,20 @@ class _AuthScreenState extends State<AuthScreen> {
       await TelemetryService.instance.logEvent(
         'auth_signed_in',
         method: 'email',
-        partnerCode: partnerCode,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isCreateMode
-                ? 'Account created & synced to Firebase.'
-                : 'Signed in & synced from Firebase.',
+      if (!widget.isLaunchGate) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _isCreateMode
+                  ? 'Account created & syncing.'
+                  : 'Signed in & synced.',
+            ),
           ),
-        ),
-      );
-      if (!widget.isLaunchGate) Navigator.of(context).pop();
+        );
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _errorMessage = _cleanError(e));
@@ -114,39 +101,380 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submitGoogle() async {
+    HapticFeedback.lightImpact();
     final controller = context.read<MedicationController>();
     setState(() {
       _busy = true;
+      _googleBusy = true;
       _errorMessage = null;
     });
 
     try {
-      final partnerCode = await _persistPartnerCodeIfPresent();
       await controller.signInWithGoogle();
       await TelemetryService.instance.logEvent(
         'auth_signed_in',
         method: 'google',
-        partnerCode: partnerCode,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Signed in with Google & synced to cloud.'),
-        ),
-      );
-      if (!widget.isLaunchGate) Navigator.of(context).pop();
+      if (!widget.isLaunchGate) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Signed in with Google & synced.'),
+          ),
+        );
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _errorMessage = _cleanError(e));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _googleBusy = false;
+        });
+      }
     }
   }
 
   String _cleanError(Object error) {
     final text = error.toString();
     return text.replaceFirst('Bad state: ', '').replaceFirst('Exception: ', '');
+  }
+
+  Widget _buildAnimatedLogo(bool isDark) {
+    return AnimatedBuilder(
+      animation: _ambientController,
+      builder: (context, child) {
+        final wave = math.sin(_ambientController.value * 2 * math.pi);
+        final pulse = (wave + 1) * 0.5;
+        final scale = 1.0 + (pulse * 0.025);
+        return Transform.scale(
+          scale: scale,
+          child: Container(
+            width: 148,
+            height: 148,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(36),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF4F6BFF).withValues(
+                    alpha: (isDark ? 0.36 : 0.24) + pulse * 0.14,
+                  ),
+                  blurRadius: 34 + pulse * 14,
+                  spreadRadius: 2 + pulse * 3,
+                  offset: const Offset(-6, 6),
+                ),
+                BoxShadow(
+                  color: const Color(0xFF2BD47D).withValues(
+                    alpha: (isDark ? 0.28 : 0.18) + (1 - pulse) * 0.14,
+                  ),
+                  blurRadius: 32 + (1 - pulse) * 14,
+                  spreadRadius: 1 + (1 - pulse) * 3,
+                  offset: const Offset(6, 4),
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        );
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(36),
+        child: Image.asset(
+          'assets/branding/splash_logo.png',
+          fit: BoxFit.cover,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmailCard(
+    BuildContext context,
+    MedicationController controller,
+    ThemeData theme,
+    Color accent,
+  ) {
+    return GlassHudCard(
+      accentColor: accent,
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: ChoiceChip(
+                    label: const Center(child: Text('CREATE ACCOUNT')),
+                    selected: _isCreateMode,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _isCreateMode = true;
+                        _errorMessage = null;
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ChoiceChip(
+                    label: const Center(child: Text('SIGN IN')),
+                    selected: !_isCreateMode,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _isCreateMode = false;
+                        _errorMessage = null;
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Email address',
+                prefixIcon: Icon(Icons.alternate_email_rounded),
+              ),
+              validator: (v) {
+                if (v == null || !v.trim().contains('@')) {
+                  return 'Enter a valid email address';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              autofillHints: const [AutofillHints.password],
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) {
+                if (!_busy && controller.isCloudConfigured) {
+                  _submitEmail();
+                }
+              },
+              decoration: InputDecoration(
+                labelText: 'Password',
+                prefixIcon: const Icon(Icons.lock_outline_rounded),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                ),
+              ),
+              validator: (v) {
+                if (v == null || v.length < 6) {
+                  return 'Password must be at least 6 characters';
+                }
+                return null;
+              },
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.statusSkipped.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppTheme.statusSkipped.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Text(
+                  _errorMessage!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppTheme.statusSkipped,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: (_busy || !controller.isCloudConfigured)
+                  ? null
+                  : _submitEmail,
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              icon: (_busy && !_googleBusy)
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      _isCreateMode
+                          ? Icons.person_add_alt_1_rounded
+                          : Icons.login_rounded,
+                      size: 18,
+                    ),
+              label: Text(_isCreateMode ? 'CREATE ACCOUNT' : 'SIGN IN'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActiveSessionCard(
+    BuildContext context,
+    MedicationController controller,
+    ThemeData theme,
+    Color accent,
+  ) {
+    return GlassHudCard(
+      accentColor: accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ACTIVE SESSION',
+            style: AppTheme.hudLabelStyle(
+              context,
+              fontSize: 10,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            controller.authUserEmail ?? 'Authenticated Account',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'UID: ${controller.authUserId ?? "-"}',
+            style: AppTheme.monoStyle(
+              context,
+              fontSize: 10.5,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          setState(() => _busy = true);
+                          try {
+                            await controller.syncNow();
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('All records synced to cloud.'),
+                              ),
+                            );
+                          } finally {
+                            if (mounted) {
+                              setState(() => _busy = false);
+                            }
+                          }
+                        },
+                  icon: const Icon(Icons.cloud_upload_rounded, size: 18),
+                  label: const Text('SYNC NOW'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          setState(() => _busy = true);
+                          try {
+                            await controller.pullFromCloud(merge: true);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Cloud backup restored & merged.',
+                                ),
+                              ),
+                            );
+                          } finally {
+                            if (mounted) {
+                              setState(() => _busy = false);
+                            }
+                          }
+                        },
+                  icon: const Icon(Icons.cloud_download_rounded, size: 18),
+                  label: const Text('RESTORE'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      await controller.signOut();
+                      if (context.mounted && !widget.isLaunchGate) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+              icon: const Icon(
+                Icons.logout_rounded,
+                size: 18,
+                color: AppTheme.statusSkipped,
+              ),
+              label: const Text(
+                'SIGN OUT',
+                style: TextStyle(color: AppTheme.statusSkipped),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDivider(ThemeData theme) {
+    return Row(
+      children: [
+        Expanded(
+          child: Divider(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.14),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'OR',
+            style: AppTheme.hudLabelStyle(context, fontSize: 10),
+          ),
+        ),
+        Expanded(
+          child: Divider(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.14),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -160,459 +488,396 @@ class _AuthScreenState extends State<AuthScreen> {
     return Scaffold(
       appBar: widget.isLaunchGate
           ? null
-          : AppBar(
-              title: const Text('Account & Cloud Sync'),
+          : AppBar(title: const Text('Account & Cloud Sync')),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: _DoseAmbientBackdrop(
+              animation: _ambientController,
+              isDark: isDark,
             ),
-      body: HudGridBackground(
-        child: SafeArea(
-          child: AdaptiveContentContainer(
-            maxWidth: AdaptiveBreakpoints.formMaxWidth,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
-              children: [
-              if (widget.isLaunchGate) ...[
-                const SizedBox(height: 8),
-                Center(
-                  child: Container(
-                    width: 108,
-                    height: 108,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: isDark ? 0.35 : 0.2),
-                          blurRadius: 26,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
-                      child: Image.asset(
-                        'assets/branding/splash_logo.png',
-                        fit: BoxFit.cover,
+          ),
+          SafeArea(
+            child: AdaptiveContentContainer(
+              maxWidth: AdaptiveBreakpoints.formMaxWidth,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: math.max(0, constraints.maxHeight - 48),
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      BreathingGlowDot(color: accent, size: 6.5),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Secure Cloud Sync',
-                        style: AppTheme.hudLabelStyle(
-                          context,
-                          fontSize: 10.5,
-                          color: accent,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Dose',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Sign in with Google or email to securely access and sync your medications, alarms, and adherence streaks.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 22),
-              ] else ...[
-                GlassHudCard(
-                  accentColor: controller.isCloudConfigured
-                      ? (isDark
-                          ? AppTheme.statusTaken
-                          : AppTheme.statusTakenLight)
-                      : AppTheme.statusSnoozed,
-                  showCornerTicks: true,
-                  child: Row(
-                    children: [
-                      BreathingGlowDot(
-                        color: controller.isCloudConfigured
-                            ? (isDark
-                                ? AppTheme.statusTaken
-                                : AppTheme.statusTakenLight)
-                            : AppTheme.statusSnoozed,
-                        size: 9,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
+                      child: IntrinsicHeight(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              controller.isCloudConfigured
-                                  ? 'Cloud Sync Active'
-                                  : 'Cloud Sync Unavailable',
-                              style: AppTheme.hudLabelStyle(
-                                context,
-                                fontSize: 10.5,
-                                color: controller.isCloudConfigured
+                            if (widget.isLaunchGate) ...[
+                              const SizedBox(height: 16),
+                              Center(child: _buildAnimatedLogo(isDark)),
+                              const SizedBox(height: 18),
+                              Text(
+                                'Dose',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                              const SizedBox(height: 28),
+                            ] else ...[
+                              GlassHudCard(
+                                accentColor: controller.isCloudConfigured
                                     ? (isDark
                                         ? AppTheme.statusTaken
                                         : AppTheme.statusTakenLight)
                                     : AppTheme.statusSnoozed,
+                                showCornerTicks: true,
+                                child: Row(
+                                  children: [
+                                    BreathingGlowDot(
+                                      color: controller.isCloudConfigured
+                                          ? (isDark
+                                              ? AppTheme.statusTaken
+                                              : AppTheme.statusTakenLight)
+                                          : AppTheme.statusSnoozed,
+                                      size: 9,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        isSignedIn
+                                            ? 'Signed in as ${controller.authUserEmail ?? controller.authUserId}'
+                                            : controller.isCloudConfigured
+                                                ? 'Cloud Sync Active'
+                                                : 'Cloud Sync Unavailable',
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              isSignedIn
-                                  ? 'Signed in as ${controller.authUserEmail ?? controller.authUserId}'
-                                  : controller.isCloudConfigured
-                                      ? 'Sign in with Google or email so your medications survive reinstalls.'
-                                      : 'Add android/app/google-services.json and rebuild to enable live cloud sync.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                              const SizedBox(height: 20),
+                            ],
+                            if (isSignedIn) ...[
+                              _buildActiveSessionCard(
+                                context,
+                                controller,
+                                theme,
+                                accent,
                               ),
-                            ),
+                            ] else ...[
+                              _buildEmailCard(
+                                context,
+                                controller,
+                                theme,
+                                accent,
+                              ),
+                              const Spacer(),
+                              const SizedBox(height: 22),
+                              _buildDivider(theme),
+                              const SizedBox(height: 16),
+                              _GooglePillButton(
+                                animation: _ambientController,
+                                isDark: isDark,
+                                isLoading: _googleBusy,
+                                enabled:
+                                    !_busy && controller.isCloudConfigured,
+                                onPressed: _submitGoogle,
+                              ),
+                              const SizedBox(height: 4),
+                            ],
+                            if (!widget.isLaunchGate) ...[
+                              const SizedBox(height: 12),
+                              TextButton.icon(
+                                onPressed: () => DataBackupSheet.show(context),
+                                icon:
+                                    const Icon(Icons.shield_outlined, size: 18),
+                                label: const Text('OPEN LOCAL BACKUP & EXPORT'),
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-              ],
-              if (isSignedIn) ...[
-                GlassHudCard(
-                  accentColor: accent,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ACTIVE SESSION',
-                        style: AppTheme.hudLabelStyle(
-                          context,
-                          fontSize: 10,
-                          color: accent,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        controller.authUserEmail ?? 'Authenticated Account',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'UID: ${controller.authUserId ?? "-"}',
-                        style: AppTheme.monoStyle(
-                          context,
-                          fontSize: 10.5,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: _busy
-                                  ? null
-                                  : () async {
-                                      setState(() => _busy = true);
-                                      try {
-                                        await controller.syncNow();
-                                        if (!context.mounted) return;
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'All records synced to cloud.',
-                                            ),
-                                          ),
-                                        );
-                                      } finally {
-                                        if (mounted) {
-                                          setState(() => _busy = false);
-                                        }
-                                      }
-                                    },
-                              icon: const Icon(
-                                Icons.cloud_upload_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('SYNC NOW'),
-                            ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Thumb-friendly rounded pill Google button with smooth spring tap & subtle glow pulse.
+class _GooglePillButton extends StatefulWidget {
+  const _GooglePillButton({
+    required this.animation,
+    required this.isDark,
+    required this.isLoading,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final Animation<double> animation;
+  final bool isDark;
+  final bool isLoading;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  State<_GooglePillButton> createState() => _GooglePillButtonState();
+}
+
+class _GooglePillButtonState extends State<_GooglePillButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = widget.isDark ? Colors.white : const Color(0xFF0F1B29);
+    final fgColor = widget.isDark ? const Color(0xFF07090D) : Colors.white;
+
+    return GestureDetector(
+      onTapDown: widget.enabled
+          ? (_) => setState(() => _pressed = true)
+          : null,
+      onTapCancel: () => setState(() => _pressed = false),
+      onTapUp: widget.enabled
+          ? (_) => setState(() => _pressed = false)
+          : null,
+      child: AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        child: AnimatedBuilder(
+          animation: widget.animation,
+          builder: (context, child) {
+            final pulse =
+                (math.sin(widget.animation.value * 2 * math.pi) + 1) * 0.5;
+            return Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: widget.enabled
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFF4F6BFF).withValues(
+                            alpha: (widget.isDark ? 0.22 : 0.14) + pulse * 0.12,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _busy
-                                  ? null
-                                  : () async {
-                                      setState(() => _busy = true);
-                                      try {
-                                        await controller.pullFromCloud(
-                                          merge: true,
-                                        );
-                                        if (!context.mounted) return;
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Cloud backup restored & merged.',
-                                            ),
-                                          ),
-                                        );
-                                      } finally {
-                                        if (mounted) {
-                                          setState(() => _busy = false);
-                                        }
-                                      }
-                                    },
-                              icon: const Icon(
-                                Icons.cloud_download_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('RESTORE'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: TextButton.icon(
-                          onPressed: _busy
-                              ? null
-                              : () async {
-                                  await controller.signOut();
-                                  if (context.mounted && !widget.isLaunchGate) {
-                                    Navigator.of(context).pop();
-                                  }
-                                },
-                          icon: const Icon(
-                            Icons.logout_rounded,
-                            size: 18,
-                            color: AppTheme.statusSkipped,
-                          ),
-                          label: const Text(
-                            'SIGN OUT',
-                            style: TextStyle(color: AppTheme.statusSkipped),
-                          ),
+                          blurRadius: 20 + pulse * 8,
+                          offset: const Offset(-4, 6),
                         ),
+                        BoxShadow(
+                          color: const Color(0xFF2BD47D).withValues(
+                            alpha: (widget.isDark ? 0.16 : 0.10) +
+                                (1 - pulse) * 0.10,
+                          ),
+                          blurRadius: 18 + (1 - pulse) * 8,
+                          offset: const Offset(4, 6),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: child,
+            );
+          },
+          child: FilledButton(
+            onPressed: widget.enabled ? widget.onPressed : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: bgColor,
+              foregroundColor: fgColor,
+              minimumSize: const Size(double.infinity, 58),
+              shape: const StadiumBorder(),
+              elevation: 0,
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: widget.isLoading
+                  ? SizedBox(
+                      key: const ValueKey('google_loading'),
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        valueColor: AlwaysStoppedAnimation<Color>(fgColor),
                       ),
-                    ],
-                  ),
-                ),
-              ] else ...[
-                // Primary Google Sign-In button
-                HudReactiveTap(
-                  child: FilledButton.icon(
-                    onPressed:
-                        (_busy || !controller.isCloudConfigured)
-                            ? null
-                            : _submitGoogle,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      backgroundColor: isDark ? Colors.white : const Color(0xFF0F1B29),
-                      foregroundColor: isDark ? const Color(0xFF07090D) : Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
-                    label: const Text(
-                      'CONTINUE WITH GOOGLE',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.9,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Divider(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.14),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        'OR WITH EMAIL',
-                        style: AppTheme.hudLabelStyle(context, fontSize: 9.5),
-                      ),
-                    ),
-                    Expanded(
-                      child: Divider(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.14),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                GlassHudCard(
-                  accentColor: accent,
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    )
+                  : Row(
+                      key: const ValueKey('google_label'),
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ChoiceChip(
-                                label: const Center(
-                                  child: Text('CREATE ACCOUNT'),
-                                ),
-                                selected: _isCreateMode,
-                                showCheckmark: false,
-                                onSelected: (_) => setState(() {
-                                  _isCreateMode = true;
-                                  _errorMessage = null;
-                                }),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: ChoiceChip(
-                                label: const Center(child: Text('SIGN IN')),
-                                selected: !_isCreateMode,
-                                showCheckmark: false,
-                                onSelected: (_) => setState(() {
-                                  _isCreateMode = false;
-                                  _errorMessage = null;
-                                }),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          autofillHints: const [AutofillHints.email],
-                          decoration: const InputDecoration(
-                            labelText: 'Email address',
-                            prefixIcon: Icon(Icons.alternate_email_rounded),
-                          ),
-                          validator: (v) {
-                            if (v == null || !v.trim().contains('@')) {
-                              return 'Enter a valid email address';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          autofillHints: const [AutofillHints.password],
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                              onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                            ),
-                          ),
-                          validator: (v) {
-                            if (v == null || v.length < 6) {
-                              return 'Password must be at least 6 characters';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _partnerCodeController,
-                          textCapitalization: TextCapitalization.characters,
-                          decoration: const InputDecoration(
-                            labelText: 'Partner code (optional)',
-                            hintText: 'e.g. CLINIC01',
-                            prefixIcon: Icon(Icons.qr_code_2_rounded),
-                          ),
-                        ),
-                        if (_errorMessage != null) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppTheme.statusSkipped
-                                  .withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: AppTheme.statusSkipped
-                                    .withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: Text(
-                              _errorMessage!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppTheme.statusSkipped,
-                              ),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 14),
-                        FilledButton.icon(
-                          onPressed:
-                              (_busy || !controller.isCloudConfigured)
-                                  ? null
-                                  : _submitEmail,
-                          icon: _busy
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Icon(
-                                  _isCreateMode
-                                      ? Icons.person_add_alt_1_rounded
-                                      : Icons.login_rounded,
-                                  size: 18,
-                                ),
-                          label: Text(
-                            _isCreateMode ? 'CREATE & SYNC' : 'SIGN IN',
+                        const Icon(Icons.g_mobiledata_rounded, size: 30),
+                        const SizedBox(width: 6),
+                        const Text(
+                          'CONTINUE WITH GOOGLE',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ),
-              ],
-              if (!widget.isLaunchGate) ...[
-                const SizedBox(height: 12),
-                TextButton.icon(
-                  onPressed: () => DataBackupSheet.show(context),
-                  icon: const Icon(Icons.shield_outlined, size: 18),
-                  label: const Text('OPEN LOCAL BACKUP & EXPORT'),
-                ),
-              ],
-            ],
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// GPU-friendly animated ambient backdrop matching the Dose capsule icon palette.
+class _DoseAmbientBackdrop extends StatelessWidget {
+  const _DoseAmbientBackdrop({
+    required this.animation,
+    required this.isDark,
+  });
+
+  final Animation<double> animation;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor =
+        isDark ? const Color(0xFF080B12) : const Color(0xFFF1F4FA);
+    return IgnorePointer(
+      child: ColoredBox(
+        color: baseColor,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _DoseBackdropPainter(
+              animation: animation,
+              isDark: isDark,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DoseBackdropPainter extends CustomPainter {
+  _DoseBackdropPainter({
+    required this.animation,
+    required this.isDark,
+  }) : super(repaint: animation);
+
+  final Animation<double> animation;
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = animation.value * 2 * math.pi;
+
+    // Electric-indigo orb drifting behind upper-left of the Dose capsule
+    final indigoCenter = Offset(
+      size.width * (0.28 + 0.08 * math.sin(t)),
+      size.height * (0.18 + 0.04 * math.cos(t)),
+    );
+    final indigoRadius = size.width * 0.62;
+    canvas.drawCircle(
+      indigoCenter,
+      indigoRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF4F6BFF).withValues(alpha: isDark ? 0.22 : 0.12),
+            Colors.transparent,
+          ],
+        ).createShader(
+          Rect.fromCircle(center: indigoCenter, radius: indigoRadius),
+        ),
+    );
+
+    // Emerald-teal orb drifting behind right / lower half
+    final emeraldCenter = Offset(
+      size.width * (0.76 + 0.07 * math.cos(t * 0.9)),
+      size.height * (0.34 + 0.06 * math.sin(t)),
+    );
+    final emeraldRadius = size.width * 0.56;
+    canvas.drawCircle(
+      emeraldCenter,
+      emeraldRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF2BD47D).withValues(alpha: isDark ? 0.16 : 0.10),
+            Colors.transparent,
+          ],
+        ).createShader(
+          Rect.fromCircle(center: emeraldCenter, radius: emeraldRadius),
+        ),
+    );
+
+    // Soft bottom glow framing the thumb-zone Google Sign-In pill
+    final bottomCenter = Offset(
+      size.width * (0.50 + 0.06 * math.sin(t * 0.8)),
+      size.height * 0.94,
+    );
+    final bottomRadius = size.width * 0.58;
+    canvas.drawCircle(
+      bottomCenter,
+      bottomRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF4F6BFF).withValues(alpha: isDark ? 0.14 : 0.07),
+            Colors.transparent,
+          ],
+        ).createShader(
+          Rect.fromCircle(center: bottomCenter, radius: bottomRadius),
+        ),
+    );
+
+    // Subtle animated heartbeat ECG wave across upper canvas echoing the Dose icon
+    final yBase = size.height * 0.20;
+    final path = Path();
+    const steps = 120;
+    final phase = animation.value;
+    for (var i = 0; i <= steps; i++) {
+      final xNorm = i / steps;
+      final x = xNorm * size.width;
+      // Moving pulse window
+      var d = (xNorm - phase).abs();
+      if (d > 0.5) d = 1.0 - d;
+      double spike = 0;
+      if (d < 0.09) {
+        final local = (xNorm - phase + (xNorm - phase < -0.5 ? 1 : (xNorm - phase > 0.5 ? -1 : 0))) / 0.09;
+        spike = math.sin(local * math.pi * 2.5) * math.exp(-local * local * 6.5) * 26;
+      }
+      final gentle = math.sin(xNorm * math.pi * 2 + t) * 2.5;
+      final y = yBase - spike + gentle;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round
+        ..shader = LinearGradient(
+          colors: [
+            Colors.transparent,
+            const Color(0xFF4F6BFF).withValues(alpha: isDark ? 0.34 : 0.22),
+            const Color(0xFF2BD47D).withValues(alpha: isDark ? 0.38 : 0.24),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, yBase - 30, size.width, 60)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _DoseBackdropPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
